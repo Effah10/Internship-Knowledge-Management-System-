@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #f5f2ea;
+  --foreground: #13261a;
+  --muted: #66736b;
+  --surface: #fffdf8;
+  --border: #d9dfd7;
+  --accent-green: #165c36;
+  --accent-green-deep: #104528;
+  --accent-gold: #d8a12d;
+  --accent-gold-soft: #f2e1b2;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background:
+    radial-gradient(circle at top, rgba(216, 161, 45, 0.14), transparent 24%),
+    linear-gradient(180deg, #fbfaf6 0%, #f5f2ea 100%);
+  color: var(--foreground);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+* {
+  border-color: var(--border);
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+}
+
+.page-shell {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+.content-shell {
+  @apply page-shell space-y-8 sm:space-y-10;
+}
+
+.card-surface {
+  @apply rounded-[1.5rem] border bg-brand-surface shadow-card;
+}
+
+.soft-divider {
+  @apply border-b border-brand-green/10;
+}
+
+.section-stack {
+  @apply space-y-6 sm:space-y-8;
+}
+
+.nav-pill {
+  @apply rounded-full px-4 py-2 text-sm font-medium transition;
+}
+
+.panel-tint {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 92, 54, 0.06) 0%,
+    rgba(216, 161, 45, 0.05) 100%
+  );
+}
+
+.hero-surface {
+  background:
+    radial-gradient(circle at top right, rgba(216, 161, 45, 0.18), transparent 26%),
+    linear-gradient(135deg, #165c36 0%, #104528 100%);
+}
+
+.hero-backdrop {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(216, 161, 45, 0.14), transparent 0 18%),
+    radial-gradient(circle at 12% 22%, rgba(255, 255, 255, 0.06), transparent 0 24%),
+    linear-gradient(180deg, #165c36 0%, #165c36 42%, #12482a 76%, #103f24 100%);
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.paper-grid {
+  background-image:
+    linear-gradient(rgba(22, 92, 54, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22, 92, 54, 0.03) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.float-slow {
+  animation: float-slow 7.5s ease-in-out infinite;
+}
+
+.drift-glow {
+  animation: drift-glow 16s ease-in-out infinite alternate;
+}
+
+.hover-pop {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+  will-change: transform;
+}
+
+.hover-pop:hover {
+  transform: translateY(-6px) scale(1.015);
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes drift-glow {
+  0% {
+    transform: translate3d(-2%, 0%, 0) scale(1);
+    opacity: 0.45;
+  }
+
+  100% {
+    transform: translate3d(2%, -3%, 0) scale(1.08);
+    opacity: 0.72;
+  }
+}

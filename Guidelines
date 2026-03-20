@@ -1,0 +1,280 @@
+# Internship Knowledge Management System Demo Guidelines
+
+## Project Title
+Internship Knowledge Management System for the UMaT Training Unit
+
+## Project Purpose
+The system is a web-based Knowledge Management System designed to support students and the UMaT Training Unit by capturing, storing, organising, sharing, and reusing internship-related knowledge.
+
+It solves the problem of repeated student questions, scattered internship information, lack of guidance, and poor reuse of past student and staff knowledge.
+
+---
+
+## Core Idea of the Demo
+This is not just a normal internship website.
+
+It must clearly show the four functions of a Knowledge Management System:
+
+1. Knowledge capture
+- internship procedures
+- company information
+- student experiences
+- FAQs
+- templates and guides
+
+2. Knowledge storage
+- all information kept in a central system
+
+3. Knowledge sharing
+- students and staff can access knowledge easily
+
+4. Knowledge reuse
+- new students use previous knowledge instead of starting from zero
+
+---
+
+## Users
+### Student
+Can:
+- view internship guidelines
+- search the knowledge base
+- view company directory
+- access templates and resources
+- read past student experiences
+- view announcements
+
+### Admin / Training Unit Staff
+Can:
+- manage knowledge articles
+- manage company entries
+- manage templates and resources
+- manage announcements
+- manage student experience entries
+- view dashboard summaries
+
+---
+
+## Pages Required
+1. Home page
+2. Knowledge Base page
+3. Company Directory page
+4. Templates and Resources page
+5. Past Student Experiences page
+6. Announcements page
+7. Login page
+8. Admin Dashboard page
+
+---
+
+## UI Style Guide
+- clean and academic
+- modern but simple
+- white or light background
+- dark text
+- subtle green and gold accents
+- responsive layout
+- cards for content sections
+- professional spacing and typography
+
+The system should look like a university support portal, not a flashy commercial website.
+
+---
+
+## Main Features
+
+### Home Page
+Should include:
+- hero section
+- brief explanation of the system
+- call-to-action buttons
+- quick links to major sections
+- featured resources
+- announcement preview
+
+### Knowledge Base
+Should include:
+- search bar
+- category filters
+- article cards
+- article details page
+
+Suggested categories:
+- Internship Procedures
+- CV and Cover Letter
+- Report Writing
+- Placement Advice
+- FAQs
+- Policies
+
+### Company Directory
+Should include:
+- list of internship companies
+- search functionality
+- optional filter by industry or location
+- notes from previous student experiences
+
+### Templates and Resources
+Should include:
+- CV templates
+- cover letter templates
+- request letter samples
+- report writing guide
+- logbook guide
+
+### Past Student Experiences
+Should include:
+- company name
+- role or unit
+- lessons learnt
+- challenges
+- advice for future students
+
+### Announcements
+Should include:
+- title
+- date
+- short message
+- important or pinned notice marker
+
+### Admin Dashboard
+Should include:
+- sidebar navigation
+- statistics cards
+- management tables or cards
+- create, edit, delete actions
+
+---
+
+## Suggested Data Models
+
+### users
+- id
+- name
+- email
+- role
+
+### categories
+- id
+- name
+- description
+
+### knowledge_articles
+- id
+- title
+- category_id
+- summary
+- content
+- author
+- created_at
+
+### companies
+- id
+- name
+- industry
+- location
+- contact_info
+- previous_acceptance
+- notes
+
+### templates
+- id
+- title
+- description
+- file_url
+- type
+- uploaded_at
+
+### experiences
+- id
+- student_name
+- company_name
+- role
+- lessons_learnt
+- challenges
+- advice
+- status
+
+### announcements
+- id
+- title
+- content
+- date_posted
+- is_important
+
+---
+
+## Suggested Tech Stack
+- Next.js
+- Tailwind CSS
+- Supabase
+
+### Why this stack
+- fast to prototype
+- clean modern frontend
+- scalable structure
+- easy backend support for auth, database, and file storage
+
+---
+
+## Build Order
+1. Scaffold project
+2. Create layout and navigation
+3. Build Home page
+4. Build Knowledge Base
+5. Build Company Directory
+6. Build Templates and Resources
+7. Build Past Student Experiences
+8. Build Announcements page
+9. Build Login page
+10. Build Admin Dashboard
+11. Add forms and mock CRUD
+12. Connect Supabase
+
+---
+
+## Minimum Viable Demo
+If time is limited, complete:
+- Home
+- Knowledge Base
+- Company Directory
+- Templates
+- Admin Dashboard
+- Search bar
+- Basic login page
+
+---
+
+## Better Demo Version
+If time allows, add:
+- article detail pages
+- category filters
+- student experience submission
+- admin approval workflow
+- real Supabase data
+- file upload support
+- authentication
+
+---
+
+## Sample Demo Presentation Flow
+1. Open Home page and explain the internship knowledge problem
+2. Open Knowledge Base and search for an article
+3. Open Company Directory and show company information
+4. Open Templates page and show downloadable resources
+5. Open Past Student Experiences and explain knowledge reuse
+6. Open Announcements page
+7. Switch to Admin Dashboard
+8. Show how admin can add or edit a knowledge article
+
+---
+
+## Important Reminder
+The lecturer must clearly see that this system is a Knowledge Management System.
+
+Do not present it as just an internship portal.
+
+Always emphasise:
+- capture of internship knowledge
+- storage of information in one place
+- sharing of guidance with students
+- reuse of knowledge from previous students and staff
