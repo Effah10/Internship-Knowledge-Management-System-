@@ -52,6 +52,8 @@ export type Announcement = {
   title: string;
   summary: string;
   publishedAt: string;
+  pinned?: boolean;
+  important?: boolean;
 };
 
 export const categories: Category[] = [
@@ -555,17 +557,65 @@ export const experiences: Experience[] = [
 export const announcements: Announcement[] = [
   {
     id: "ann-1",
-    title: "Submission Deadline for Internship Placement Letters",
+    title: "Deadline for Submission of Internship Placement Letters",
     summary:
-      "All students must submit placement letters before departmental review.",
-    publishedAt: "2026-03-18",
+      "All students are required to submit their placement letters to the Training Unit before departmental review begins.",
+    publishedAt: "2026-03-20",
+    pinned: true,
+    important: true,
   },
   {
     id: "ann-2",
-    title: "Training Session on Internship Report Writing",
+    title: "Internship Report Writing Orientation",
     summary:
-      "A short workshop will be held for students preparing final reports.",
+      "A short orientation session will be held for students who need guidance on structuring weekly and final internship reports.",
+    publishedAt: "2026-03-18",
+    important: true,
+  },
+  {
+    id: "ann-3",
+    title: "Reminder to Start Company Applications Early",
+    summary:
+      "Students are advised to begin contacting companies early to avoid placement delays and limited intake issues.",
+    publishedAt: "2026-03-17",
+  },
+  {
+    id: "ann-4",
+    title: "Attachment Letters Ready for Collection",
+    summary:
+      "Students who requested official attachment letters can now collect them from the Training Unit during working hours.",
     publishedAt: "2026-03-16",
+    pinned: true,
+  },
+  {
+    id: "ann-5",
+    title: "Updated Template for Weekly Internship Reports",
+    summary:
+      "A revised weekly report template has been added to the resource section for student use during placement.",
+    publishedAt: "2026-03-15",
+  },
+  {
+    id: "ann-6",
+    title: "Students Must Keep Daily Logbooks",
+    summary:
+      "All students are reminded to maintain a daily internship logbook as part of their reporting and assessment requirements.",
+    publishedAt: "2026-03-14",
+    important: true,
+  },
+  {
+    id: "ann-7",
+    title: "Final-Year Students to Confirm Placement Details",
+    summary:
+      "Students in their final year should verify company names, locations, and supervisors before internship commencement.",
+    publishedAt: "2026-03-13",
+  },
+  {
+    id: "ann-8",
+    title: "Notice on Professional Conduct During Internship",
+    summary:
+      "The Training Unit reminds students to observe punctuality, safety rules, and confidentiality expectations throughout their internship.",
+    publishedAt: "2026-03-12",
+    important: true,
   },
 ];
 

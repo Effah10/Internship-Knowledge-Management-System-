@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
-import { templates } from "@/data/mock-data";
+import { getTemplates } from "@/lib/services/content";
 
 const resourceCategories = [
   "CV Template",
@@ -10,7 +10,9 @@ const resourceCategories = [
   "Logbook Guide",
 ];
 
-export default function TemplatesPage() {
+export default async function TemplatesPage() {
+  const templates = await getTemplates();
+
   return (
     <div className="content-shell">
       <PageHeader

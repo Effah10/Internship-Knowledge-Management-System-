@@ -1,7 +1,9 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { experiences } from "@/data/mock-data";
+import { getExperiences } from "@/lib/services/content";
 
-export default function ExperiencesPage() {
+export default async function ExperiencesPage() {
+  const experiences = await getExperiences();
+
   return (
     <div className="content-shell">
       <PageHeader

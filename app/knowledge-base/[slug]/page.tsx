@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { categories, knowledgeArticles } from "@/data/mock-data";
+import { categories } from "@/data/mock-data";
+import { getKnowledgeArticleBySlug, getKnowledgeArticles } from "@/lib/services/content";
 
 type KnowledgeArticleDetailPageProps = {
   params: Promise<{
@@ -10,16 +11,21 @@ type KnowledgeArticleDetailPageProps = {
 };
 
 export function generateStaticParams() {
-  return knowledgeArticles.map((article) => ({
-    slug: article.slug,
-  }));
+  return getKnowledgeArticles().then((knowledgeArticles) =>
+    knowledgeArticles.map((article) => ({
+      slug: article.slug,
+    })),
+  );
 }
 
 export default async function KnowledgeArticleDetailPage({
   params,
 }: KnowledgeArticleDetailPageProps) {
   const { slug } = await params;
-  const article = knowledgeArticles.find((entry) => entry.slug === slug);
+  const [article, knowledgeArticles] = await Promise.all([
+    getKnowledgeArticleBySlug(slug),
+    getKnowledgeArticles(),
+  ]);
 
   if (!article) {
     notFound();

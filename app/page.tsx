@@ -1,9 +1,5 @@
 import Link from "next/link";
-import {
-  announcements,
-  knowledgeArticles,
-  templates,
-} from "@/data/mock-data";
+import { getAnnouncements, getKnowledgeArticles, getTemplates } from "@/lib/services/content";
 
 const actions = [
   {
@@ -23,7 +19,13 @@ const actions = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [announcements, knowledgeArticles, templates] = await Promise.all([
+    getAnnouncements(),
+    getKnowledgeArticles(),
+    getTemplates(),
+  ]);
+
   return (
     <div className="space-y-8 sm:space-y-10">
       <section className="relative left-1/2 right-1/2 -mx-[50vw] -mt-8 w-screen overflow-hidden sm:-mt-10">
