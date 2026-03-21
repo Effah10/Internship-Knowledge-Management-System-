@@ -9,6 +9,13 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.categories (
+  id text primary key,
+  name text not null,
+  description text not null,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.knowledge_articles (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
@@ -58,7 +65,7 @@ create table if not exists public.announcements (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.student_experiences (
+create table if not exists public.experiences (
   id uuid primary key default gen_random_uuid(),
   student_name text not null,
   company text not null,
@@ -72,4 +79,8 @@ create table if not exists public.student_experiences (
 
 insert into storage.buckets (id, name, public)
 values ('resources', 'resources', true)
+on conflict (id) do nothing;
+
+insert into storage.buckets (id, name, public)
+values ('templates', 'templates', true)
 on conflict (id) do nothing;

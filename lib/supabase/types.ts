@@ -39,6 +39,26 @@ export type Database = {
           updated_at?: string;
         };
       };
+      categories: {
+        Row: {
+          id: string;
+          name: string;
+          description: string;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          name: string;
+          description: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          description?: string;
+          created_at?: string;
+        };
+      };
       knowledge_articles: {
         Row: {
           id: string;
@@ -141,7 +161,7 @@ export type Database = {
         };
         Update: Partial<Database["public"]["Tables"]["announcements"]["Insert"]>;
       };
-      student_experiences: {
+      experiences: {
         Row: {
           id: string;
           student_name: string;
@@ -164,7 +184,7 @@ export type Database = {
           published?: boolean;
           created_at?: string;
         };
-        Update: Partial<Database["public"]["Tables"]["student_experiences"]["Insert"]>;
+        Update: Partial<Database["public"]["Tables"]["experiences"]["Insert"]>;
       };
     };
     Views: Record<string, never>;
@@ -173,6 +193,6 @@ export type Database = {
     CompositeTypes: Record<string, never>;
   };
   storage: {
-    Buckets: "resources";
+    Buckets: "resources" | "templates";
   };
 };

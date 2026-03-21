@@ -3,15 +3,11 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { resolvePostLoginPath } from "@/lib/services/auth";
+import { resolvePostLoginPath, signInWithPassword } from "@/lib/services/auth";
 
 type Role = "student" | "admin";
 
 const initialForm = {
-  name: "",
-  number: "",
-  className: "",
-  year: "",
   email: "",
   password: "",
 };
@@ -20,9 +16,27 @@ export default function LoginPage() {
   const router = useRouter();
   const [role, setRole] = useState<Role>("student");
   const [form, setForm] = useState(initialForm);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    if (form.email && form.password) {
+      const { error } = await signInWithPassword({
+        email: form.email,
+        password: form.password,
+      });
+
+      if (error) {
+        setErrorMessage(error.message);
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     router.push(resolvePostLoginPath(role));
   }
 
@@ -31,7 +45,7 @@ export default function LoginPage() {
       <PageHeader
         eyebrow="Login"
         title="Access the internship knowledge portal as a student or admin."
-        description="This is a UI-only sign in page for now. Use the role switcher below to preview the different entry paths without full authentication."
+        description="Use the existing interface to sign in with Supabase email/password auth while preserving the current student and admin entry experience."
       />
 
       <section className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
@@ -122,66 +136,6 @@ export default function LoginPage() {
           </div>
 
           <form className="mt-8 grid gap-5 md:grid-cols-2" onSubmit={handleSubmit}>
-            <label className="block">
-              <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Name
-              </span>
-              <input
-                type="text"
-                value={form.name}
-                onChange={(event) =>
-                  setForm({ ...form, name: event.target.value })
-                }
-                placeholder={role === "student" ? "Enter full name" : "Enter staff name"}
-                className="w-full rounded-2xl border border-brand-green/15 bg-brand-mist px-4 py-3 text-sm text-brand-ink outline-none transition focus:border-brand-gold/60 focus:bg-white"
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Number
-              </span>
-              <input
-                type="text"
-                value={form.number}
-                onChange={(event) =>
-                  setForm({ ...form, number: event.target.value })
-                }
-                placeholder={role === "student" ? "Index number" : "Staff number"}
-                className="w-full rounded-2xl border border-brand-green/15 bg-brand-mist px-4 py-3 text-sm text-brand-ink outline-none transition focus:border-brand-gold/60 focus:bg-white"
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Class
-              </span>
-              <input
-                type="text"
-                value={form.className}
-                onChange={(event) =>
-                  setForm({ ...form, className: event.target.value })
-                }
-                placeholder={role === "student" ? "e.g. BSc Mining Engineering" : "Department or unit"}
-                className="w-full rounded-2xl border border-brand-green/15 bg-brand-mist px-4 py-3 text-sm text-brand-ink outline-none transition focus:border-brand-gold/60 focus:bg-white"
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Year
-              </span>
-              <input
-                type="text"
-                value={form.year}
-                onChange={(event) =>
-                  setForm({ ...form, year: event.target.value })
-                }
-                placeholder={role === "student" ? "e.g. Level 300" : "e.g. 2026"}
-                className="w-full rounded-2xl border border-brand-green/15 bg-brand-mist px-4 py-3 text-sm text-brand-ink outline-none transition focus:border-brand-gold/60 focus:bg-white"
-              />
-            </label>
-
             <label className="block md:col-span-2">
               <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
                 Email
@@ -213,15 +167,24 @@ export default function LoginPage() {
             </label>
 
             <div className="md:col-span-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm leading-6 text-slate-500">
-                Demo routing only: student login opens the knowledge hub, admin
-                login opens the admin workspace.
-              </p>
+              <div>
+                <p className="text-sm leading-6 text-slate-500">
+                  Sign in with your registered email address and password. The
+                  role switcher still controls which interface this page is
+                  preparing for.
+                </p>
+                {errorMessage ? (
+                  <p className="mt-2 text-sm font-medium text-red-600">
+                    {errorMessage}
+                  </p>
+                ) : null}
+              </div>
               <button
                 type="submit"
+                disabled={isSubmitting}
                 className="inline-flex items-center justify-center rounded-full bg-brand-gold px-6 py-3 text-sm font-semibold text-brand-greenDeep transition hover:bg-[#c79022]"
               >
-                Login
+                {isSubmitting ? "Signing in..." : "Login"}
               </button>
             </div>
           </form>

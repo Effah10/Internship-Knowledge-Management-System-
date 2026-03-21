@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { categories } from "@/data/mock-data";
 import { getKnowledgeArticleBySlug, getKnowledgeArticles } from "@/lib/services/content";
+import { getAllCategories } from "@/services/categories";
 
 type KnowledgeArticleDetailPageProps = {
   params: Promise<{
@@ -22,9 +22,10 @@ export default async function KnowledgeArticleDetailPage({
   params,
 }: KnowledgeArticleDetailPageProps) {
   const { slug } = await params;
-  const [article, knowledgeArticles] = await Promise.all([
+  const [article, knowledgeArticles, categories] = await Promise.all([
     getKnowledgeArticleBySlug(slug),
     getKnowledgeArticles(),
+    getAllCategories(),
   ]);
 
   if (!article) {

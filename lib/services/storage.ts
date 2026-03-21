@@ -1,4 +1,4 @@
-import { createAdminSupabaseClient, createBrowserSupabaseClient } from "@/lib/supabase";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 export const resourceBucket = "resources";
 
@@ -9,7 +9,7 @@ export type ResourceUploadPayload = {
 };
 
 export async function uploadResource(payload: ResourceUploadPayload) {
-  const supabase = createAdminSupabaseClient() ?? createBrowserSupabaseClient();
+  const supabase = createBrowserSupabaseClient();
 
   if (!supabase) {
     return {
@@ -28,7 +28,7 @@ export async function uploadResource(payload: ResourceUploadPayload) {
 }
 
 export async function removeResource(path: string) {
-  const supabase = createAdminSupabaseClient() ?? createBrowserSupabaseClient();
+  const supabase = createBrowserSupabaseClient();
 
   if (!supabase) {
     return {

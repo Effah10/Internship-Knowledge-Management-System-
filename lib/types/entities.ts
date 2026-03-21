@@ -1,0 +1,69 @@
+export type UserRole = "student" | "admin";
+
+export type Profile = {
+  id: string;
+  fullName: string | null;
+  number: string | null;
+  className: string | null;
+  yearGroup: string | null;
+  role: UserRole;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+export type KnowledgeArticle = {
+  id: string;
+  slug: string;
+  title: string;
+  categoryId: string;
+  category: string;
+  summary: string;
+  content: string;
+  updatedAt: string;
+  readTime: string;
+};
+
+export type Company = {
+  id: string;
+  name: string;
+  industry: string;
+  location: string;
+  previousInternshipAcceptance: string;
+  notes: string;
+};
+
+export type ResourceTemplate = {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  type: string;
+  href: string;
+  actionLabel: string;
+  storagePath?: string | null;
+};
+
+export type Experience = {
+  id: string;
+  studentName: string;
+  company: string;
+  role: string;
+  lessonsLearnt: string;
+  challengesFaced: string;
+  advice: string;
+};
+
+export type Announcement = {
+  id: string;
+  title: string;
+  summary: string;
+  publishedAt: string;
+  pinned?: boolean;
+  important?: boolean;
+};

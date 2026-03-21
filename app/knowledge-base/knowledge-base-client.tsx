@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { categories, type KnowledgeArticle } from "@/data/mock-data";
+import type { Category, KnowledgeArticle } from "@/lib/types/entities";
 
-const allCategories = { id: "all", name: "All Articles" };
+const allCategories = { id: "all", name: "All Articles", description: "" };
 
 type KnowledgeBaseClientPageProps = {
   articles: KnowledgeArticle[];
+  categories: Category[];
 };
 
 export function KnowledgeBaseClientPage({
   articles,
+  categories,
 }: KnowledgeBaseClientPageProps) {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");

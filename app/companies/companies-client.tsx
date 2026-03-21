@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import type { Company } from "@/data/mock-data";
+import type { Company } from "@/lib/types/entities";
 
 const allIndustries = "All Industries";
 const allLocations = "All Locations";

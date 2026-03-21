@@ -65,6 +65,20 @@ h6 {
   @apply rounded-[1.5rem] border bg-brand-surface shadow-card;
 }
 
+.system-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(251, 248, 241, 0.94) 100%);
+  box-shadow:
+    0 26px 60px rgba(10, 48, 26, 0.10),
+    0 10px 22px rgba(17, 24, 39, 0.05);
+}
+
+.system-card-media {
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.92), transparent 34%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.08));
+}
+
 .soft-divider {
   @apply border-b border-brand-green/10;
 }
