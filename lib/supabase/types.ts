@@ -142,22 +142,18 @@ export type Database = {
         Row: {
           id: string;
           title: string;
-          summary: string;
-          published_at: string;
-          pinned: boolean;
-          important: boolean;
-          published: boolean;
+          content: string;
+          is_important: boolean;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
           title: string;
-          summary: string;
-          published_at: string;
-          pinned?: boolean;
-          important?: boolean;
-          published?: boolean;
+          content: string;
+          is_important?: boolean;
           created_at?: string;
+          updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["announcements"]["Insert"]>;
       };

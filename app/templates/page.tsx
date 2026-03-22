@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
-import { getTemplates } from "@/lib/services/content";
+import type { ResourceTemplate } from "@/lib/types/entities";
+import { getAllTemplates } from "@/services/templates.service";
 
 const resourceCategories = [
   "CV Template",
@@ -11,7 +12,13 @@ const resourceCategories = [
 ];
 
 export default async function TemplatesPage() {
-  const templates = await getTemplates();
+  let templates: ResourceTemplate[] = [];
+
+  try {
+    templates = await getAllTemplates({ throwOnError: true });
+  } catch (error) {
+    console.error("[templates.page] Failed to load templates:", error);
+  }
 
   return (
     <div className="content-shell">

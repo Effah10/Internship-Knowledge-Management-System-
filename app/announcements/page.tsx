@@ -1,8 +1,17 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { getAnnouncements } from "@/lib/services/content";
+import { getAllAnnouncements } from "@/services/announcements.service";
+import type { Announcement } from "@/lib/types/entities";
 
 export default async function AnnouncementsPage() {
-  const orderedAnnouncements = await getAnnouncements();
+  let orderedAnnouncements: Announcement[] = [];
+  let hasLoadError = false;
+
+  try {
+    orderedAnnouncements = await getAllAnnouncements({ throwOnError: true });
+  } catch (error) {
+    hasLoadError = true;
+    console.error("[announcements.page] Failed to load announcements:", error);
+  }
 
   return (
     <div className="content-shell">
@@ -59,40 +68,50 @@ export default async function AnnouncementsPage() {
           </div>
 
           <div className="space-y-4">
-            {orderedAnnouncements.map((announcement) => (
-              <article
-                key={announcement.id}
-                className="rounded-[1.85rem] border border-brand-green/10 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-brand-gold/40 hover:shadow-[0_22px_40px_rgba(16,69,40,0.10)]"
-              >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="max-w-3xl">
-                    <div className="flex flex-wrap gap-2">
-                      {announcement.pinned ? (
-                        <span className="rounded-full border border-brand-gold/20 bg-[#fbf6e7] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
-                          Pinned
-                        </span>
-                      ) : null}
-                      {announcement.important ? (
-                        <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-red-600">
-                          Important
-                        </span>
-                      ) : null}
+            {hasLoadError ? (
+              <div className="rounded-[1.85rem] border border-red-200 bg-red-50 p-6 text-sm leading-7 text-red-700 shadow-card">
+                Announcements are unavailable right now. Please try again later.
+              </div>
+            ) : orderedAnnouncements.length === 0 ? (
+              <div className="rounded-[1.85rem] border border-brand-green/10 bg-white p-6 text-sm leading-7 text-slate-600 shadow-card">
+                No announcements are available right now.
+              </div>
+            ) : (
+              orderedAnnouncements.map((announcement) => (
+                <article
+                  key={announcement.id}
+                  className="rounded-[1.85rem] border border-brand-green/10 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-brand-gold/40 hover:shadow-[0_22px_40px_rgba(16,69,40,0.10)]"
+                >
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="max-w-3xl">
+                      <div className="flex flex-wrap gap-2">
+                        {announcement.pinned ? (
+                          <span className="rounded-full border border-brand-gold/20 bg-[#fbf6e7] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
+                            Pinned
+                          </span>
+                        ) : null}
+                        {announcement.important ? (
+                          <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-red-600">
+                            Important
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <h2 className="mt-4 text-2xl font-semibold text-brand-ink">
+                        {announcement.title}
+                      </h2>
+                      <p className="mt-3 text-sm leading-7 text-slate-600">
+                        {announcement.summary}
+                      </p>
                     </div>
 
-                    <h2 className="mt-4 text-2xl font-semibold text-brand-ink">
-                      {announcement.title}
-                    </h2>
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
-                      {announcement.summary}
-                    </p>
+                    <div className="shrink-0 rounded-[1.2rem] border border-brand-green/10 bg-brand-surface px-4 py-3 text-sm font-semibold text-slate-500">
+                      {announcement.publishedAt}
+                    </div>
                   </div>
-
-                  <div className="shrink-0 rounded-[1.2rem] border border-brand-green/10 bg-brand-surface px-4 py-3 text-sm font-semibold text-slate-500">
-                    {announcement.publishedAt}
-                  </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              ))
+            )}
           </div>
         </section>
       </section>

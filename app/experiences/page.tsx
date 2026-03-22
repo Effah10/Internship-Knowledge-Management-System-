@@ -1,8 +1,15 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { getExperiences } from "@/lib/services/content";
+import type { Experience } from "@/lib/types/entities";
+import { getAllExperiences } from "@/services/experiences.service";
 
 export default async function ExperiencesPage() {
-  const experiences = await getExperiences();
+  let experiences: Experience[] = [];
+
+  try {
+    experiences = await getAllExperiences({ throwOnError: true });
+  } catch (error) {
+    console.error("[experiences.page] Failed to load experiences:", error);
+  }
 
   return (
     <div className="content-shell">
