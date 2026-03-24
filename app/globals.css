@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --background: #f5f2ea;
+  --background: #f8fafc;
   --foreground: #13261a;
   --muted: #66736b;
-  --surface: #fffdf8;
+  --surface: #ffffff;
   --border: #d9dfd7;
   --accent-green: #165c36;
   --accent-green-deep: #104528;
@@ -28,9 +28,7 @@ select {
 }
 
 body {
-  background:
-    radial-gradient(circle at top, rgba(216, 161, 45, 0.14), transparent 24%),
-    linear-gradient(180deg, #fbfaf6 0%, #f5f2ea 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   color: var(--foreground);
 }
 
@@ -119,10 +117,7 @@ h6 {
 }
 
 .paper-grid {
-  background-image:
-    linear-gradient(rgba(22, 92, 54, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(22, 92, 54, 0.03) 1px, transparent 1px);
-  background-size: 36px 36px;
+  background: transparent;
 }
 
 .float-slow {

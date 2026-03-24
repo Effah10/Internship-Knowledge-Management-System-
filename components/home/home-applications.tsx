@@ -11,7 +11,7 @@ const APPLICATIONS = [
       </>
     ),
     href: "https://apply.umat.edu.gh/en",
-    bg: "bg-[#f4f4f5]",
+    bg: "bg-[#e8e8ea]",
     textAccent: false,
   },
   {
@@ -38,14 +38,18 @@ const APPLICATIONS = [
       </>
     ),
     href: "https://olp.umat.edu.gh/",
-    bg: "bg-[#d4d4d8]",
+    bg: "bg-[#e8e8ea]",
     textAccent: true,
   },
 ] as const;
 
 export function HomeApplications() {
   return (
-    <section className="relative border-t-4 border-portal-green bg-white py-16 sm:py-20">
+    <section className="relative bg-[#f8fafc] py-16 sm:py-20">
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-slate-200/45 to-transparent"
+        aria-hidden
+      />
       <div className="page-shell">
         <h2 className="text-center text-2xl font-extrabold uppercase tracking-[0.12em] text-slate-900 sm:text-3xl">
           Applications

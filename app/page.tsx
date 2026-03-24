@@ -11,7 +11,7 @@ const exploreCards = [
     description:
       "Search official guidance for procedures, CVs, reports, and internship FAQs.",
     href: "/knowledge-base",
-    bg: "bg-[#fafafa]",
+    bg: "bg-[#e8e8ea]",
     accentBody: false,
   },
   {
@@ -101,8 +101,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <HomeApplications />
-
       {/* Internal “portal” cards */}
       <section className="bg-slate-50 py-16 sm:py-20">
         <div className="page-shell">
@@ -144,22 +142,24 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="content-shell grid gap-6 pb-8 lg:grid-cols-2">
-        <div className="rounded-tl-[2rem] rounded-br-[2rem] border border-slate-200/90 bg-white p-8 shadow-[0_20px_50px_rgba(0,77,38,0.06)] sm:p-9">
+      <HomeApplications />
+
+      <section className="page-shell grid gap-6 bg-white pb-8 pt-4 lg:grid-cols-2">
+        <div className="rounded-tl-[2rem] rounded-br-[2rem] border border-portal-green/15 bg-gradient-to-br from-white to-[#f5faf7] p-8 shadow-[0_20px_50px_rgba(0,77,38,0.06)] sm:p-9">
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-portal-green">
             Purpose
           </p>
-          <h2 className="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">
+          <h2 className="mt-3 text-xl font-extrabold text-slate-900 sm:text-2xl">
             Capture, store, share, and reuse
           </h2>
-          <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base sm:leading-8">
+          <p className="mt-4 text-sm leading-relaxed text-slate-600">
             The system helps students access trusted internship guidance while
             helping the Training Unit store official knowledge instead of
             repeating the same support every year.
           </p>
         </div>
 
-        <div className="rounded-tl-[2rem] rounded-br-[2rem] border border-portal-green/15 bg-gradient-to-br from-white to-slate-50 p-8 shadow-[0_20px_50px_rgba(0,77,38,0.06)] sm:p-9">
+        <div className="rounded-tl-[2rem] rounded-br-[2rem] border border-portal-green/20 bg-gradient-to-br from-[#f8fffb] to-[#eef6f1] p-8 shadow-[0_20px_50px_rgba(0,77,38,0.08)] sm:p-9">
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-portal-green">
             Latest announcement
           </p>
