@@ -34,21 +34,59 @@ export function Footer() {
           <div>
             <p className="font-semibold text-white">Quick Links</p>
             <div className="mt-3 space-y-2">
-              <Link href="/knowledge-base" className="block hover:text-brand-gold">
+              <Link
+                href="/knowledge-base"
+                className="block text-white/72 hover:text-brand-gold"
+              >
                 Knowledge Base
               </Link>
-              <Link href="/templates" className="block hover:text-brand-gold">
+              <Link href="/templates" className="block text-white/72 hover:text-brand-gold">
                 Templates
               </Link>
-              <Link href="/announcements" className="block hover:text-brand-gold">
+              <Link
+                href="/announcements"
+                className="block text-white/72 hover:text-brand-gold"
+              >
                 Announcements
               </Link>
             </div>
           </div>
           <div>
-            <p className="font-semibold text-white">Platform</p>
-            <p className="mt-3">Next.js, Tailwind CSS, and Supabase-ready structure.</p>
-            <p className="mt-2">Built for responsive academic support workflows.</p>
+            <p className="font-semibold text-white">UMaT Official Portals</p>
+            <div className="mt-3 space-y-2">
+              <a
+                href="https://student.umat.edu.gh/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-white/72 hover:text-brand-gold"
+              >
+                UMaT Student Portal
+              </a>
+              <a
+                href="https://portal.umat.edu.gh/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-white/72 hover:text-brand-gold"
+              >
+                UMaT Portal
+              </a>
+              <a
+                href="https://apply.umat.edu.gh/en"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-white/72 hover:text-brand-gold"
+              >
+                UMaT Admission Portal
+              </a>
+              <a
+                href="https://olp.umat.edu.gh/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-white/72 hover:text-brand-gold"
+              >
+                Student VLE Portal
+              </a>
+            </div>
           </div>
         </div>
       </div>
