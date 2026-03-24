@@ -17,7 +17,7 @@ export function Navbar() {
   const hasUnreadAnnouncements = true;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#165c36] text-white">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-portal-green text-white">
       <div className="page-shell flex min-h-20 items-center justify-between gap-6 py-3">
         <Link href="/" className="flex min-w-0 items-center gap-3">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 p-1.5">
@@ -81,7 +81,7 @@ export function Navbar() {
               <path d="M10 17a2 2 0 0 0 4 0" />
             </svg>
             {hasUnreadAnnouncements ? (
-              <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-[#165c36]" />
+              <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-portal-green" />
             ) : null}
           </Link>
           <Link
@@ -112,7 +112,7 @@ export function Navbar() {
               <path d="M10 17a2 2 0 0 0 4 0" />
             </svg>
             {hasUnreadAnnouncements ? (
-              <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-[#165c36]" />
+              <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-portal-green" />
             ) : null}
           </Link>
           <Link

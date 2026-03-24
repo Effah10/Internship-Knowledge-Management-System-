@@ -19,6 +19,12 @@ const config: Config = {
           surface: "#fffdf8",
           ink: "#13261a",
         },
+        /** UMaT institutional portal palette */
+        portal: {
+          green: "#004d26",
+          "green-dark": "#003519",
+          "green-light": "#0a6b3d",
+        },
       },
       boxShadow: {
         card: "0 12px 30px rgba(16, 24, 40, 0.08)",
