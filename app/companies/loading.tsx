@@ -1,38 +1,30 @@
-import { PageHeader } from "@/components/layout/page-header";
+import { PortalPageHero } from "@/components/layout/portal-page-hero";
 
 export default function LoadingCompaniesPage() {
   return (
-    <div className="content-shell">
-      <PageHeader
+    <div className="space-y-0">
+      <PortalPageHero
         eyebrow="Company Directory"
-        title="Placement opportunities organised by company, industry, and location."
-        description="Search realistic internship destinations, filter by sector or city, and review previous acceptance history before applying."
+        title="Placements by industry, location, and track record"
+        description="Loading the company directory from the Training Unit."
+        watermark="CO"
       />
 
-      <section className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="card-surface border-brand-green/10 p-6 sm:p-7">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-            Search and Filters
-          </p>
-          <h2 className="mt-3 text-2xl font-semibold text-brand-ink">
-            Find a suitable host company
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Loading company directory...
-          </p>
-        </aside>
-
-        <section className="space-y-4">
-          <div className="card-surface border-brand-green/10 p-8 text-center">
-            <h3 className="text-2xl font-semibold text-brand-ink">
-              Loading companies
-            </h3>
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              Fetching the latest company directory.
-            </p>
+      <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
+        <div className="page-shell">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-10">
+            <aside className="space-y-6">
+              <div className="h-64 animate-pulse rounded-2xl border border-slate-200/90 bg-white shadow-sm" />
+              <div className="h-40 animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100/80" />
+            </aside>
+            <section className="space-y-4">
+              <div className="h-10 w-2/3 max-w-md animate-pulse rounded-lg bg-slate-200/90" />
+              <div className="h-48 animate-pulse rounded-2xl border border-slate-200/90 bg-white" />
+              <div className="h-48 animate-pulse rounded-2xl border border-slate-200/90 bg-white" />
+            </section>
           </div>
-        </section>
-      </section>
+        </div>
+      </div>
     </div>
   );
 }

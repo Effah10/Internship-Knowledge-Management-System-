@@ -1,6 +1,7 @@
 create table if not exists public.profiles (
   id uuid primary key,
   full_name text,
+  email text,
   number text,
   class_name text,
   year_group text,
@@ -35,9 +36,9 @@ create table if not exists public.companies (
   name text not null,
   industry text not null,
   location text not null,
-  previous_internship_acceptance text not null,
+  contact_info text not null,
   notes text not null,
-  published boolean not null default true,
+  previous_acceptance text not null,
   created_at timestamptz not null default now()
 );
 
@@ -68,12 +69,12 @@ create table if not exists public.announcements (
 create table if not exists public.experiences (
   id uuid primary key default gen_random_uuid(),
   student_name text not null,
-  company text not null,
+  company_name text not null,
   role text not null,
   lessons_learnt text not null,
-  challenges_faced text not null,
+  challenges text not null,
   advice text not null,
-  published boolean not null default true,
+  status boolean not null default true,
   created_at timestamptz not null default now()
 );
 

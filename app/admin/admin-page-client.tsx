@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { AdminEntityForm, AdminFormField } from "@/components/admin/admin-entity-form";
 import { AdminModal } from "@/components/admin/admin-modal";
-import { PageHeader } from "@/components/layout/page-header";
+import { PortalPageHero } from "@/components/layout/portal-page-hero";
 import {
   categories,
 } from "@/data/mock-data";
@@ -37,6 +38,90 @@ type AdminPageClientProps = {
   initialAnnouncements: Announcement[];
   initialExperiences: Experience[];
 };
+
+function IconBook({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 19.5A2.5 2.5 0 016.5 17H20"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconBuilding({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconFile({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14 2v6h6M16 13H8M16 17H8M10 9H8"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconMegaphone({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M3 11v2a2 2 0 002 2h2l4 4V5l-4 4H5a2 2 0 00-2 2zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a9 9 0 010 14.14"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconUsers({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 const acceptanceOptions = [
   "Yes, regularly",
@@ -254,13 +339,71 @@ export function AdminPageClient({
     experiences: experienceRecords,
   };
 
-  const summaryCards = [
-    { label: "Total Articles", value: articleRecords.length.toString() },
-    { label: "Companies", value: companyRecords.length.toString() },
-    { label: "Templates", value: templateRecords.length.toString() },
-    { label: "Announcements", value: announcementRecords.length.toString() },
-    { label: "Experiences", value: experienceRecords.length.toString() },
-  ];
+  const summaryCards = useMemo(
+    () => [
+      {
+        label: "Knowledge articles",
+        value: articleRecords.length,
+        hint: "Guidance & policies",
+        Icon: IconBook,
+      },
+      {
+        label: "Companies",
+        value: companyRecords.length,
+        hint: "Placement records",
+        Icon: IconBuilding,
+      },
+      {
+        label: "Templates",
+        value: templateRecords.length,
+        hint: "Downloads & resources",
+        Icon: IconFile,
+      },
+      {
+        label: "Announcements",
+        value: announcementRecords.length,
+        hint: "Notices & updates",
+        Icon: IconMegaphone,
+      },
+      {
+        label: "Experiences",
+        value: experienceRecords.length,
+        hint: "Student stories",
+        Icon: IconUsers,
+      },
+    ],
+    [
+      articleRecords.length,
+      companyRecords.length,
+      templateRecords.length,
+      announcementRecords.length,
+      experienceRecords.length,
+    ],
+  );
+
+  const totalContentItems = useMemo(
+    () =>
+      articleRecords.length +
+      companyRecords.length +
+      templateRecords.length +
+      announcementRecords.length +
+      experienceRecords.length,
+    [
+      articleRecords.length,
+      companyRecords.length,
+      templateRecords.length,
+      announcementRecords.length,
+      experienceRecords.length,
+    ],
+  );
+
+  const quickLinks = [
+    { href: "/knowledge-base", label: "Knowledge Hub" },
+    { href: "/companies", label: "Companies" },
+    { href: "/templates", label: "Templates" },
+    { href: "/announcements", label: "Announcements" },
+    { href: "/experiences", label: "Experiences" },
+  ] as const;
 
   const managementSections = [
     {
@@ -643,172 +786,247 @@ export function AdminPageClient({
   }
 
   return (
-    <div className="content-shell">
-      <PageHeader
-        eyebrow="Admin Dashboard"
-        title="Training Unit management workspace for institutional internship knowledge."
-        description="Monitor platform content, manage core records, and keep articles, company data, templates, announcements, and student experiences up to date from one clean admin dashboard."
+    <div className="space-y-0">
+      <PortalPageHero
+        eyebrow="Administration"
+        title="Training Unit dashboard"
+        description="Monitor content across the Internship Knowledge Management System, jump to each dataset, and manage records from one place—aligned with the portal look students see."
+        watermark="AD"
       />
 
-      <section className="grid gap-6 xl:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="card-surface border-brand-green/10 p-5 sm:p-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-brand-gold">
-            Sidebar Navigation
-          </p>
-          <nav className="mt-5 space-y-3">
-            {managementSections.map((section, index) => (
-              <a
-                key={section.id}
-                href={`#${section.id}`}
-                className={`block rounded-[1.25rem] px-4 py-3 text-sm font-semibold transition ${
-                  index === 0
-                    ? "border border-brand-gold/20 bg-brand-mist text-brand-green"
-                    : "text-slate-700 hover:bg-brand-mist hover:text-brand-green"
-                }`}
-              >
-                {section.title}
-              </a>
-            ))}
-          </nav>
-
-          <div className="mt-6 rounded-[1.5rem] border border-brand-green/10 bg-brand-surface p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-gold">
-              Admin Actions
-            </p>
-            <div className="mt-4 grid gap-3">
-              <button
-                type="button"
-                onClick={() => openCreate("articles")}
-                className="rounded-full bg-brand-green px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-greenDeep"
-              >
-                Add New Record
-              </button>
-              <button
-                type="button"
-                onClick={() => openCreate("announcements")}
-                className="rounded-full border border-brand-green/15 bg-brand-mist px-4 py-3 text-sm font-semibold text-brand-green transition hover:border-brand-gold/40"
-              >
-                Review Updates
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        <div className="space-y-6">
-          <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-5">
-            {summaryCards.map((stat) => (
-              <article key={stat.label} className="card-surface panel-tint p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
-                  {stat.label}
+      <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
+        <div className="page-shell space-y-10">
+          {/* Overview strip */}
+          <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-8">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  System overview
                 </p>
-                <p className="mt-3 text-3xl font-semibold text-brand-ink">
-                  {stat.value}
+                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[1.65rem]">
+                  Content inventory
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+                  Counts reflect what is loaded from Supabase for this session.
+                  Use the shortcuts to preview how students see each area.
                 </p>
-              </article>
-            ))}
-          </section>
-
-          {managementSections.map((section) => (
-            <section
-              key={section.id}
-              id={section.id}
-              className="card-surface border-brand-green/10 p-6 sm:p-7"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-                    Management Section
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="rounded-2xl border border-portal-green/15 bg-gradient-to-br from-portal-green/[0.06] to-transparent px-6 py-4 text-center">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                    Total records
                   </p>
-                  <h2 className="mt-2 text-2xl font-semibold text-brand-ink">
-                    {section.title}
-                  </h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                    {section.description}
+                  <p className="mt-1 text-3xl font-extrabold tabular-nums text-portal-green">
+                    {totalContentItems}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-2 border-t border-slate-200/80 pt-6">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                Public pages
+              </span>
+              <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+                {quickLinks.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-full border border-slate-200/90 bg-[#f8fafc] px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-portal-green/30 hover:bg-white hover:text-portal-green"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {summaryCards.map((stat) => {
+              const Icon = stat.Icon;
+              return (
+                <article
+                  key={stat.label}
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_12px_40px_rgba(0,77,38,0.05)] transition hover:border-portal-green/20 hover:shadow-[0_16px_44px_rgba(0,77,38,0.08)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                        {stat.label}
+                      </p>
+                      <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-900">
+                        {stat.value}
+                      </p>
+                      <p className="mt-2 text-xs text-slate-500">{stat.hint}</p>
+                    </div>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-portal-green/[0.08] text-portal-green transition group-hover:bg-portal-green/[0.12]">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+
+          <section className="grid gap-8 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)] xl:gap-10">
+            <aside className="h-fit space-y-6 xl:sticky xl:top-24">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)]">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  Jump to section
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  Anchor links for faster editing workflows.
+                </p>
+                <nav className="mt-5 space-y-1.5" aria-label="Admin sections">
+                  {managementSections.map((section) => (
+                    <a
+                      key={section.id}
+                      href={`#${section.id}`}
+                      className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-[#f8fafc] hover:text-portal-green"
+                    >
+                      {section.title}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-white to-[#f8fafc] p-6 shadow-[0_12px_40px_rgba(0,77,38,0.05)]">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  Quick actions
+                </p>
+                <div className="mt-4 grid gap-3">
                   <button
                     type="button"
-                    onClick={() => openCreate(section.id)}
-                    className="rounded-full bg-brand-green px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-greenDeep"
+                    onClick={() => openCreate("articles")}
+                    className="w-full rounded-xl bg-portal-green px-4 py-3 text-sm font-bold uppercase tracking-wide text-white shadow-md shadow-portal-green/20 transition hover:bg-portal-green-dark"
                   >
-                    Add
+                    New article
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      section.rows[0] && openEdit(section.id, section.rows[0].id)
-                    }
-                    className="rounded-full border border-brand-green/15 bg-brand-mist px-4 py-2 text-sm font-semibold text-brand-green transition hover:border-brand-gold/40"
+                    onClick={() => openCreate("announcements")}
+                    className="w-full rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-portal-green/25 hover:text-portal-green"
                   >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      section.rows[0] &&
-                      openDelete(section.id, section.rows[0].id)
-                    }
-                    className="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100"
-                  >
-                    Delete
+                    New announcement
                   </button>
                 </div>
               </div>
+            </aside>
 
-              <div className="mt-6 overflow-hidden rounded-[1.5rem] border border-brand-green/10 bg-white">
-                <div className="grid grid-cols-1 border-b border-brand-green/10 bg-brand-green text-sm font-semibold uppercase tracking-[0.18em] text-brand-gold md:grid-cols-[1.4fr_1fr_0.8fr_180px]">
-                  {section.headers.map((header) => (
-                    <div key={header} className="px-4 py-3">
-                      {header}
+            <div className="space-y-8">
+              {managementSections.map((section) => (
+                <section
+                  key={section.id}
+                  id={section.id}
+                  className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-8"
+                >
+                  <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                        Content module
+                      </p>
+                      <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                        {section.title}
+                      </h2>
+                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+                        {section.description}
+                      </p>
                     </div>
-                  ))}
-                  <div className="px-4 py-3">Actions</div>
-                </div>
-
-                {section.rows.slice(0, 5).map((row, index) => (
-                  <div
-                    key={`${section.id}-${row.id}`}
-                    className={`grid grid-cols-1 md:grid-cols-[1.4fr_1fr_0.8fr_180px] ${
-                      index > 0 ? "border-t border-brand-green/10" : ""
-                    }`}
-                  >
-                    {row.cells.map((cell, cellIndex) => (
-                      <div
-                        key={`${section.id}-${row.id}-${cellIndex}`}
-                        className="px-4 py-4 text-sm text-slate-700"
-                      >
-                        {cell}
-                      </div>
-                    ))}
-                    <div className="flex items-center gap-2 px-4 py-4">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => openEdit(section.id, row.id)}
-                        className="rounded-full border border-brand-green/15 bg-brand-mist px-3 py-1.5 text-xs font-semibold text-brand-green transition hover:border-brand-gold/40"
+                        onClick={() => openCreate(section.id)}
+                        className="rounded-xl bg-portal-green px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-green-dark"
                       >
-                        Edit
+                        Add
                       </button>
                       <button
                         type="button"
-                        onClick={() => openDelete(section.id, row.id)}
-                        className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100"
+                        onClick={() =>
+                          section.rows[0] && openEdit(section.id, section.rows[0].id)
+                        }
+                        className="rounded-xl border border-slate-200/90 bg-[#f8fafc] px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-portal-green/25 hover:text-portal-green"
                       >
-                        Delete
+                        Edit first
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          section.rows[0] &&
+                          openDelete(section.id, section.rows[0].id)
+                        }
+                        className="rounded-xl border border-red-200/90 bg-red-50/90 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                      >
+                        Delete first
                       </button>
                     </div>
                   </div>
-                ))}
-              </div>
 
-              <div className="mt-4 text-sm text-slate-500">
-                Showing {Math.min(section.rows.length, 5)} of {section.rows.length}{" "}
-                records in this management section.
-              </div>
-            </section>
-          ))}
+                  <div className="mt-6 overflow-hidden rounded-xl border border-slate-200/80 bg-[#fafbfc]">
+                    <div className="grid grid-cols-1 border-b border-slate-200/90 bg-slate-50/90 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-600 md:grid-cols-[1.4fr_1fr_0.8fr_180px]">
+                      {section.headers.map((header) => (
+                        <div key={header} className="px-4 py-3">
+                          {header}
+                        </div>
+                      ))}
+                      <div className="px-4 py-3">Actions</div>
+                    </div>
+
+                    {section.rows.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-sm text-slate-500">
+                        No records yet. Add one to populate this list.
+                      </p>
+                    ) : (
+                      section.rows.slice(0, 5).map((row, index) => (
+                        <div
+                          key={`${section.id}-${row.id}`}
+                          className={`grid grid-cols-1 md:grid-cols-[1.4fr_1fr_0.8fr_180px] ${
+                            index > 0 ? "border-t border-slate-200/80 bg-white" : "bg-white"
+                          }`}
+                        >
+                          {row.cells.map((cell, cellIndex) => (
+                            <div
+                              key={`${section.id}-${row.id}-${cellIndex}`}
+                              className="px-4 py-3.5 text-sm text-slate-800"
+                            >
+                              <span className="line-clamp-2">{cell}</span>
+                            </div>
+                          ))}
+                          <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={() => openEdit(section.id, row.id)}
+                              className="rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-semibold text-portal-green transition hover:border-portal-green/30"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openDelete(section.id, row.id)}
+                              className="rounded-lg border border-red-200/90 bg-red-50/90 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <p className="mt-4 text-xs text-slate-500">
+                    Showing{" "}
+                    {section.rows.length === 0
+                      ? 0
+                      : Math.min(section.rows.length, 5)}{" "}
+                    of {section.rows.length} record
+                    {section.rows.length === 1 ? "" : "s"}.
+                  </p>
+                </section>
+              ))}
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
 
       {modalState ? (
         modalState.mode === "delete" ? (
@@ -839,7 +1057,7 @@ export function AdminPageClient({
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-full border border-brand-green/15 bg-brand-mist px-5 py-3 text-sm font-semibold text-brand-green transition hover:border-brand-gold/40"
+                  className="rounded-full border border-slate-200/90 bg-[#f8fafc] px-5 py-3 text-sm font-semibold text-slate-800 transition hover:border-portal-green/25 hover:text-portal-green"
                 >
                   Cancel
                 </button>

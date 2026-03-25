@@ -1,38 +1,31 @@
-import { PageHeader } from "@/components/layout/page-header";
+import { PortalPageHero } from "@/components/layout/portal-page-hero";
 
 export default function LoadingTemplatesPage() {
   return (
-    <div className="content-shell">
-      <PageHeader
-        eyebrow="Templates & Resources"
-        title="Reusable templates and guides that support every stage of internship preparation."
-        description="Browse core student resources, open mock guides, and download template files for applications, reporting, and official requests."
+    <div className="space-y-0">
+      <PortalPageHero
+        eyebrow="Templates & resources"
+        title="Documents and guides for every internship stage"
+        description="Loading templates and guides from the Training Unit library."
+        watermark="TM"
       />
 
-      <section className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="card-surface border-brand-green/10 p-6 sm:p-7">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-            Resource Categories
-          </p>
-          <h2 className="mt-3 text-2xl font-semibold text-brand-ink">
-            Core student tools
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Loading templates and guides...
-          </p>
-        </aside>
-
-        <section className="space-y-4">
-          <div className="card-surface border-brand-green/10 p-8 text-center">
-            <h3 className="text-2xl font-semibold text-brand-ink">
-              Loading resources
-            </h3>
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              Fetching the latest templates and guides.
-            </p>
+      <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
+        <div className="page-shell">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-10">
+            <aside className="space-y-6">
+              <div className="h-56 animate-pulse rounded-2xl border border-slate-200/90 bg-white shadow-sm" />
+              <div className="h-36 animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100/80" />
+            </aside>
+            <section className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+              <div className="h-10 w-3/4 animate-pulse rounded-lg bg-slate-200/90 sm:col-span-2 2xl:col-span-3" />
+              <div className="h-64 animate-pulse rounded-2xl border border-slate-200/90 bg-white sm:col-span-2 2xl:col-span-1" />
+              <div className="h-64 animate-pulse rounded-2xl border border-slate-200/90 bg-white" />
+              <div className="h-64 animate-pulse rounded-2xl border border-slate-200/90 bg-white" />
+            </section>
           </div>
-        </section>
-      </section>
+        </div>
+      </div>
     </div>
   );
 }

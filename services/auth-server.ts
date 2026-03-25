@@ -53,7 +53,7 @@ export async function getCurrentProfile(): Promise<AuthProfile | null> {
     return null;
   }
 
-  return mapProfile(data);
+  return mapProfile(data as ProfileRow);
 }
 
 export async function getCurrentUserRole(): Promise<UserRole | null> {

@@ -1,18 +1,9 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/types";
 import type { Experience } from "@/lib/types/entities";
 
-type ExperienceRow = {
-  id: string;
-  student_name: string | null;
-  company_name: string | null;
-  role: string | null;
-  lessons_learnt: string | null;
-  challenges: string | null;
-  advice: string | null;
-  status: string | null;
-  created_at: string;
-  updated_at: string;
-};
+/** Raw row — supports current schema and legacy column names (e.g. company_name, status). */
+type ExperienceRowRaw = Record<string, unknown>;
 
 type QueryOptions = {
   throwOnError?: boolean;
@@ -49,44 +40,106 @@ function toError(error: unknown, fallbackMessage: string) {
   return error instanceof Error ? error : new Error(fallbackMessage);
 }
 
-function mapExperience(row: ExperienceRow): Experience {
+function mapExperience(row: ExperienceRowRaw): Experience {
+  const id = String(row.id ?? "");
+  const studentName =
+    typeof row.student_name === "string" && row.student_name.length > 0
+      ? row.student_name
+      : "Anonymous Student";
+  const company =
+    pickString(row, ["company", "company_name"]) ?? "Unknown Company";
+  const role =
+    typeof row.role === "string" && row.role.length > 0
+      ? row.role
+      : "Intern";
+  const lessonsLearnt =
+    typeof row.lessons_learnt === "string" && row.lessons_learnt.length > 0
+      ? row.lessons_learnt
+      : "No lessons recorded.";
+  const challengesFaced =
+    pickString(row, ["challenges_faced", "challenges"]) ??
+    "No challenges recorded.";
+  const advice =
+    typeof row.advice === "string" && row.advice.length > 0
+      ? row.advice
+      : "No advice shared.";
+
   return {
-    id: row.id,
-    studentName: row.student_name ?? "Anonymous Student",
-    company: row.company_name ?? "Unknown Company",
-    role: row.role ?? "Intern",
-    lessonsLearnt: row.lessons_learnt ?? "No lessons recorded.",
-    challengesFaced: row.challenges ?? "No challenges recorded.",
-    advice: row.advice ?? "No advice shared.",
+    id,
+    studentName,
+    company,
+    role,
+    lessonsLearnt,
+    challengesFaced,
+    advice,
   };
 }
 
-function mapCreatePayload(input: ExperienceCreateInput) {
+function pickString(
+  row: ExperienceRowRaw,
+  keys: string[],
+): string | null {
+  for (const key of keys) {
+    const v = row[key];
+    if (typeof v === "string" && v.length > 0) {
+      return v;
+    }
+  }
+  return null;
+}
+
+/** Published flag or legacy `status = 'published'`. */
+function isExperienceVisible(row: ExperienceRowRaw): boolean {
+  if (typeof row.published === "boolean") {
+    return row.published;
+  }
+  if (typeof row.status === "string") {
+    return row.status === "published";
+  }
+  return true;
+}
+
+function sortExperiencesByDate(rows: ExperienceRowRaw[]): ExperienceRowRaw[] {
+  return [...rows].sort((a, b) => {
+    const da = String(
+      a.created_at ?? a.updated_at ?? "",
+    );
+    const db = String(
+      b.created_at ?? b.updated_at ?? "",
+    );
+    return db.localeCompare(da);
+  });
+}
+
+function mapCreatePayload(
+  input: ExperienceCreateInput,
+): Database["public"]["Tables"]["experiences"]["Insert"] {
   return {
     student_name: input.student_name ?? input.studentName ?? "",
-    company_name: input.company_name ?? input.companyName ?? input.company ?? "",
+    company: input.company_name ?? input.companyName ?? input.company ?? "",
     role: input.role ?? "",
     lessons_learnt: input.lessons_learnt ?? input.lessonsLearnt ?? "",
-    challenges: input.challenges ?? input.challengesFaced ?? "",
+    challenges_faced: input.challenges ?? input.challengesFaced ?? "",
     advice: input.advice ?? "",
-    status: input.status ?? "published",
+    published: true,
   };
 }
 
-function mapUpdatePayload(input: ExperienceUpdateInput) {
+function mapUpdatePayload(
+  input: ExperienceUpdateInput,
+): Database["public"]["Tables"]["experiences"]["Update"] {
   return {
     student_name: input.student_name ?? input.studentName,
-    company_name: input.company_name ?? input.companyName ?? input.company,
+    company: input.company_name ?? input.companyName ?? input.company,
     role: input.role,
     lessons_learnt: input.lessons_learnt ?? input.lessonsLearnt,
-    challenges: input.challenges ?? input.challengesFaced,
+    challenges_faced: input.challenges ?? input.challengesFaced,
     advice: input.advice,
-    status: input.status,
-    updated_at: new Date().toISOString(),
+    published: input.status === "published" ? true : undefined,
   };
 }
 
-function sortExperiences(items: Experience[]) {
+function sortExperiencesDisplay(items: Experience[]) {
   return [...items].sort((left, right) =>
     left.studentName.localeCompare(right.studentName),
   );
@@ -111,20 +164,16 @@ export async function getAllExperiences(options?: QueryOptions) {
       throw new Error("Supabase is not configured for experiences.");
     }
 
-    const { data, error } = await supabase
-      .from("experiences")
-      .select(
-        "id, student_name, company_name, role, lessons_learnt, challenges, advice, status, created_at, updated_at",
-      )
-      .eq("status", "published")
-      .order("created_at", { ascending: false });
-    const rows = (data ?? []) as ExperienceRow[];
+    const { data, error } = await supabase.from("experiences").select("*");
 
     if (error) {
       throw error;
     }
 
-    return sortExperiences(rows.map(mapExperience));
+    const raw = (data ?? []) as ExperienceRowRaw[];
+    const visible = sortExperiencesByDate(raw.filter(isExperienceVisible));
+
+    return sortExperiencesDisplay(visible.map(mapExperience));
   } catch (error) {
     return handleQueryError(error, options);
   }
@@ -140,12 +189,10 @@ export async function getExperienceById(id: string, options?: QueryOptions) {
 
     const { data, error } = await supabase
       .from("experiences")
-      .select(
-        "id, student_name, company_name, role, lessons_learnt, challenges, advice, status, created_at, updated_at",
-      )
+      .select("*")
       .eq("id", id)
       .single();
-    const row = data as ExperienceRow | null;
+    const row = data as ExperienceRowRaw | null;
 
     if (error) {
       throw error;
@@ -174,12 +221,10 @@ export async function createExperience(
       throw new Error("Supabase is not configured. Experience creation is unavailable.");
     }
 
-    const table = supabase.from("experiences") as any;
-    const { data, error } = await table
+    const { data, error } = await supabase
+      .from("experiences")
       .insert(mapCreatePayload(payload))
-      .select(
-        "id, student_name, company_name, role, lessons_learnt, challenges, advice, status, created_at, updated_at",
-      )
+      .select("*")
       .single();
 
     if (error) {
@@ -187,7 +232,7 @@ export async function createExperience(
     }
 
     return {
-      data: data ? mapExperience(data as ExperienceRow) : null,
+      data: data ? mapExperience(data as ExperienceRowRaw) : null,
       error: null,
     };
   } catch (error) {
@@ -212,13 +257,11 @@ export async function updateExperience(
       throw new Error("Supabase is not configured. Experience updates are unavailable.");
     }
 
-    const table = supabase.from("experiences") as any;
-    const { data, error } = await table
+    const { data, error } = await supabase
+      .from("experiences")
       .update(mapUpdatePayload(payload))
       .eq("id", id)
-      .select(
-        "id, student_name, company_name, role, lessons_learnt, challenges, advice, status, created_at, updated_at",
-      )
+      .select("*")
       .single();
 
     if (error) {
@@ -226,7 +269,7 @@ export async function updateExperience(
     }
 
     return {
-      data: data ? mapExperience(data as ExperienceRow) : null,
+      data: data ? mapExperience(data as ExperienceRowRaw) : null,
       error: null,
     };
   } catch (error) {
@@ -248,8 +291,7 @@ export async function deleteExperience(id: string): Promise<DeleteResult> {
       throw new Error("Supabase is not configured. Experience deletion is unavailable.");
     }
 
-    const table = supabase.from("experiences") as any;
-    const { error } = await table.delete().eq("id", id);
+    const { error } = await supabase.from("experiences").delete().eq("id", id);
 
     if (error) {
       throw error;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import { KnowledgeHubHero } from "@/components/knowledge/knowledge-hub-hero";
 import type { Category, KnowledgeArticle } from "@/lib/types/entities";
 
 const allCategories = { id: "all", name: "All Articles", description: "" };
@@ -37,149 +37,154 @@ export function KnowledgeBaseClientPage({
   }, [activeCategory, articles, query]);
 
   return (
-    <div className="content-shell">
-      <PageHeader
-        eyebrow="Knowledge Base"
-        title="The core library for internship guidance, templates, rules, and support."
-        description="Search official training unit knowledge, filter by topic, and open detailed article pages for reusable guidance across the internship journey."
+    <div className="space-y-0">
+      <KnowledgeHubHero
+        eyebrow="Knowledge Hub"
+        title="Guidance, policies, and answers in one library"
+        description="Search the Training Unit knowledge base, filter by topic, and open articles for step‑by‑step internship support—aligned with the same portal look as the home page."
       />
 
-      <section className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="card-surface border-brand-green/10 p-6 sm:p-7">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-              Search
-            </p>
-            <h2 className="mt-3 text-2xl font-semibold text-brand-ink">
-              Find what you need quickly
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Search titles, summaries, and article content, then narrow the
-              results by category.
-            </p>
-          </div>
+      <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
+        <div className="page-shell">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-10">
+            {/* Sidebar — control panel */}
+            <aside className="h-fit space-y-6 xl:sticky xl:top-24">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-7">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  Search
+                </p>
+                <h2 className="mt-3 text-lg font-extrabold text-slate-900">
+                  Find an article
+                </h2>
+                <label className="mt-5 block">
+                  <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Keywords
+                  </span>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Titles, topics, or phrases…"
+                    className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-900 outline-none ring-0 transition placeholder:text-slate-400 focus:border-portal-green/40 focus:bg-white focus:ring-2 focus:ring-portal-green/15"
+                  />
+                </label>
 
-          <label className="mt-6 block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Search articles
-            </span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search procedures, CVs, reports, FAQs..."
-              className="w-full rounded-2xl border border-brand-green/15 bg-brand-mist px-4 py-3 text-sm text-brand-ink outline-none transition placeholder:text-slate-400 focus:border-brand-gold/60 focus:bg-white"
-            />
-          </label>
-
-          <div className="mt-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Categories
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {[allCategories, ...categories].map((category) => {
-                const isActive = activeCategory === category.id;
-
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => setActiveCategory(category.id)}
-                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                      isActive
-                        ? "bg-brand-green text-white shadow-[0_12px_24px_rgba(22,92,54,0.18)]"
-                        : "border border-brand-green/10 bg-white text-brand-green hover:border-brand-gold/40 hover:text-brand-greenDeep"
-                    }`}
-                  >
-                    {category.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-6 rounded-[1.5rem] border border-brand-green/10 bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-gold">
-              Results
-            </p>
-            <p className="mt-3 text-3xl font-semibold text-brand-green">
-              {filteredArticles.length}
-            </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Knowledge articles currently visible in the library.
-            </p>
-          </div>
-        </aside>
-
-        <section className="space-y-5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-                Knowledge Articles
-              </p>
-              <h2 className="mt-2 text-3xl font-semibold text-brand-ink">
-                Reusable internship guidance
-              </h2>
-            </div>
-            <p className="text-sm text-slate-500">
-              {activeCategory === "all"
-                ? "Showing all categories"
-                : `Filtered by ${
-                    categories.find((category) => category.id === activeCategory)
-                      ?.name
-                  }`}
-            </p>
-          </div>
-
-          {filteredArticles.length === 0 ? (
-            <div className="card-surface border-brand-green/10 p-8 text-center">
-              <h3 className="text-2xl font-semibold text-brand-ink">
-                No articles match that search
-              </h3>
-              <p className="mt-3 text-sm leading-7 text-slate-600">
-                Try a broader keyword or switch to another category filter.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2">
-              {filteredArticles.map((article) => (
-                <article
-                  key={article.id}
-                  className="group rounded-[1.85rem] border border-brand-green/10 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-brand-gold/40 hover:shadow-[0_22px_40px_rgba(16,69,40,0.10)]"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="rounded-full bg-brand-mist px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-green">
-                      {article.category}
-                    </span>
-                    <span className="text-xs font-medium text-slate-500">
-                      {article.readTime}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-5 text-2xl font-semibold text-brand-ink transition group-hover:text-brand-green">
-                    {article.title}
-                  </h3>
-                  <p className="mt-4 text-sm leading-7 text-slate-600">
-                    {article.summary}
+                <div className="mt-6">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Topic
                   </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {[allCategories, ...categories].map((category) => {
+                      const isActive = activeCategory === category.id;
 
-                  <div className="mt-6 flex items-center justify-between gap-4">
-                    <p className="text-xs uppercase tracking-[0.2em] text-slate-500">
-                      Updated {article.updatedAt}
-                    </p>
-                    <Link
-                      href={`/knowledge-base/${article.slug}`}
-                      className="text-sm font-semibold text-brand-green transition hover:text-brand-gold"
-                    >
-                      Read more
-                    </Link>
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          onClick={() => setActiveCategory(category.id)}
+                          className={`rounded-full px-3.5 py-2 text-xs font-bold uppercase tracking-wide transition ${
+                            isActive
+                              ? "bg-portal-green text-white shadow-md shadow-portal-green/25"
+                              : "border border-slate-200 bg-white text-slate-700 hover:border-portal-green/30 hover:text-portal-green"
+                          }`}
+                        >
+                          {category.name}
+                        </button>
+                      );
+                    })}
                   </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </section>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50 p-6 shadow-sm sm:p-7">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  Library snapshot
+                </p>
+                <p className="mt-4 text-4xl font-extrabold tabular-nums text-slate-900">
+                  {filteredArticles.length}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Articles match your filters. Clear search or pick “All Articles”
+                  to see everything.
+                </p>
+              </div>
+            </aside>
+
+            {/* Article index */}
+            <section className="min-w-0">
+              <div className="flex flex-col gap-2 border-b border-slate-200/90 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                    Articles
+                  </p>
+                  <h2 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                    Browse the collection
+                  </h2>
+                </div>
+                <p className="text-sm text-slate-500">
+                  {activeCategory === "all"
+                    ? "All categories"
+                    : `Topic: ${
+                        categories.find((c) => c.id === activeCategory)?.name ??
+                        ""
+                      }`}
+                </p>
+              </div>
+
+              {filteredArticles.length === 0 ? (
+                <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-8 py-14 text-center">
+                  <p className="text-lg font-extrabold text-slate-900">
+                    No articles match
+                  </p>
+                  <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600">
+                    Try different keywords or switch to another topic filter.
+                  </p>
+                </div>
+              ) : (
+                <ul className="mt-8 space-y-4">
+                  {filteredArticles.map((article) => (
+                    <li key={article.id}>
+                      <Link
+                        href={`/knowledge-base/${article.slug}`}
+                        className="group flex gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:border-portal-green/25 hover:shadow-[0_16px_40px_rgba(0,77,38,0.08)] sm:gap-6 sm:p-6"
+                      >
+                        <span
+                          className="mt-1 hidden h-14 w-1.5 shrink-0 rounded-full bg-portal-green/25 transition group-hover:bg-portal-green sm:block"
+                          aria-hidden
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2 gap-y-1">
+                            <span className="rounded-full bg-[#e8e8ea] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-800">
+                              {article.category}
+                            </span>
+                            <span className="text-xs text-slate-500">
+                              {article.readTime}
+                            </span>
+                          </div>
+                          <h3 className="mt-3 text-lg font-extrabold leading-snug text-slate-900 transition group-hover:text-portal-green sm:text-xl">
+                            {article.title}
+                          </h3>
+                          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600 sm:line-clamp-3">
+                            {article.summary}
+                          </p>
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                              Updated {article.updatedAt}
+                            </span>
+                            <span className="text-sm font-bold text-portal-green">
+                              Read article →
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

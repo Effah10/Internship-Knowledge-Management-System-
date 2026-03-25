@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/layout/page-header";
+import { KnowledgeHubHero } from "@/components/knowledge/knowledge-hub-hero";
 import { getKnowledgeArticleBySlug, getKnowledgeArticles } from "@/lib/services/content";
 import { getAllCategories } from "@/services/categories";
 
@@ -44,86 +44,97 @@ export default async function KnowledgeArticleDetailPage({
   )?.description;
 
   return (
-    <div className="content-shell">
-      <PageHeader
+    <div className="space-y-0">
+      <KnowledgeHubHero
         eyebrow={article.category}
         title={article.title}
         description={article.summary}
       />
 
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <article className="card-surface border-brand-green/10 p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
-            <span className="rounded-full bg-brand-mist px-3 py-1 font-semibold uppercase tracking-[0.2em] text-brand-green">
-              {article.category}
-            </span>
-            <span>{article.readTime}</span>
-            <span>Updated {article.updatedAt}</span>
-          </div>
+      <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
+        <div className="page-shell">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)] xl:gap-10">
+            <article className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_16px_48px_rgba(0,77,38,0.07)] sm:p-9 lg:p-10">
+              <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
+                <span className="rounded-full bg-[#e8e8ea] px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-800">
+                  {article.category}
+                </span>
+                <span>{article.readTime}</span>
+                <span className="hidden h-1 w-1 rounded-full bg-slate-300 sm:inline" aria-hidden />
+                <span>Updated {article.updatedAt}</span>
+              </div>
 
-          <div className="mt-8 space-y-5 text-base leading-8 text-slate-700">
-            {article.content.split(". ").map((paragraph, index) => (
-              <p key={`${article.id}-${index}`}>
-                {paragraph.endsWith(".") ? paragraph : `${paragraph}.`}
-              </p>
-            ))}
-          </div>
+              <div className="mt-8 space-y-5 text-base leading-[1.75] text-slate-700">
+                {article.content.split(". ").map((paragraph, index) => (
+                  <p key={`${article.id}-${index}`}>
+                    {paragraph.endsWith(".") ? paragraph : `${paragraph}.`}
+                  </p>
+                ))}
+              </div>
 
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Link
-              href="/knowledge-base"
-              className="inline-flex rounded-full bg-brand-green px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-greenDeep"
-            >
-              Back to Knowledge Base
-            </Link>
-            <Link
-              href="/templates"
-              className="inline-flex rounded-full border border-brand-green/15 bg-brand-mist px-5 py-3 text-sm font-semibold text-brand-green transition hover:border-brand-gold/40 hover:text-brand-greenDeep"
-            >
-              Explore Templates
-            </Link>
-          </div>
-        </article>
-
-        <aside className="space-y-5">
-          <section className="card-surface border-brand-green/10 p-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-              Topic Context
-            </p>
-            <h2 className="mt-3 text-2xl font-semibold text-brand-ink">
-              {article.category}
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              {categoryDescription}
-            </p>
-          </section>
-
-          <section className="card-surface border-brand-green/10 p-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-              Related Reading
-            </p>
-            <div className="mt-4 space-y-4">
-              {relatedArticles.map((relatedArticle) => (
+              <div className="mt-10 flex flex-wrap gap-3 border-t border-slate-200/90 pt-8">
                 <Link
-                  key={relatedArticle.id}
-                  href={`/knowledge-base/${relatedArticle.slug}`}
-                  className="block rounded-[1.4rem] border border-brand-green/10 bg-brand-surface p-4 transition hover:-translate-y-1 hover:border-brand-gold/40"
+                  href="/knowledge-base"
+                  className="inline-flex rounded-full bg-portal-green px-6 py-3 text-sm font-bold uppercase tracking-wide text-white shadow-md transition hover:bg-portal-green-dark"
                 >
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
-                    {relatedArticle.category}
-                  </p>
-                  <h3 className="mt-2 text-lg font-semibold text-brand-ink">
-                    {relatedArticle.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    {relatedArticle.summary}
-                  </p>
+                  ← Knowledge Hub
                 </Link>
-              ))}
-            </div>
-          </section>
-        </aside>
-      </section>
+                <Link
+                  href="/templates"
+                  className="inline-flex rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-800 transition hover:border-portal-green/35 hover:text-portal-green"
+                >
+                  Templates
+                </Link>
+              </div>
+            </article>
+
+            <aside className="space-y-6">
+              <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  About this topic
+                </p>
+                <h2 className="mt-3 text-xl font-extrabold text-slate-900">
+                  {article.category}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  {categoryDescription ?? "Official Training Unit guidance for this area of the internship journey."}
+                </p>
+              </section>
+
+              <section className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-slate-50 p-6 shadow-sm sm:p-7">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  Related reading
+                </p>
+                <div className="mt-5 space-y-3">
+                  {relatedArticles.length === 0 ? (
+                    <p className="text-sm text-slate-600">
+                      No other articles in this topic yet.
+                    </p>
+                  ) : (
+                    relatedArticles.map((relatedArticle) => (
+                      <Link
+                        key={relatedArticle.id}
+                        href={`/knowledge-base/${relatedArticle.slug}`}
+                        className="block rounded-xl border border-slate-200/80 bg-white p-4 transition hover:border-portal-green/30 hover:shadow-md"
+                      >
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                          {relatedArticle.category}
+                        </p>
+                        <h3 className="mt-2 text-base font-extrabold leading-snug text-slate-900">
+                          {relatedArticle.title}
+                        </h3>
+                        <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                          {relatedArticle.summary}
+                        </p>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

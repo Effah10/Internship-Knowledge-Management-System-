@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PageHeader } from "@/components/layout/page-header";
+import { PortalPageHero } from "@/components/layout/portal-page-hero";
 import type { Company } from "@/lib/types/entities";
 
 const allIndustries = "All Industries";
@@ -47,164 +47,178 @@ export function CompaniesClientPage({ companies }: CompaniesClientPageProps) {
   }, [companies, industryFilter, locationFilter, query]);
 
   return (
-    <div className="content-shell">
-      <PageHeader
+    <div className="space-y-0">
+      <PortalPageHero
         eyebrow="Company Directory"
-        title="Placement opportunities organised by company, industry, and location."
-        description="Search realistic internship destinations, filter by sector or city, and review previous acceptance history before applying."
+        title="Placements by industry, location, and track record"
+        description="Search host organisations, filter by sector or city, and read placement notes from the Training Unit—same portal colours and typography as the rest of the site."
+        watermark="CO"
       />
 
-      <section className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="card-surface border-brand-green/10 p-6 sm:p-7">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-            Search and Filters
-          </p>
-          <h2 className="mt-3 text-2xl font-semibold text-brand-ink">
-            Find a suitable host company
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Search by company name, industry, location, or placement advice,
-            then narrow the directory using filter controls.
-          </p>
+      <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
+        <div className="page-shell">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-10">
+            <aside className="h-fit space-y-6 xl:sticky xl:top-24">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-7">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  Search & filters
+                </p>
+                <h2 className="mt-3 text-lg font-extrabold text-slate-900">
+                  Narrow the directory
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  Match companies by keyword, then refine with industry and
+                  location.
+                </p>
 
-          <label className="mt-6 block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Search companies
-            </span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search mining, Accra, energy, safety..."
-              className="w-full rounded-2xl border border-brand-green/15 bg-brand-mist px-4 py-3 text-sm text-brand-ink outline-none transition placeholder:text-slate-400 focus:border-brand-gold/60 focus:bg-white"
-            />
-          </label>
+                <label className="mt-6 block">
+                  <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Search
+                  </span>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Name, sector, city, notes…"
+                    className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-green/40 focus:bg-white focus:ring-2 focus:ring-portal-green/15"
+                  />
+                </label>
 
-          <label className="mt-5 block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Industry
-            </span>
-            <select
-              value={industryFilter}
-              onChange={(event) => setIndustryFilter(event.target.value)}
-              className="w-full rounded-2xl border border-brand-green/15 bg-white px-4 py-3 text-sm text-brand-ink outline-none transition focus:border-brand-gold/60"
-            >
-              {industries.map((industry) => (
-                <option key={industry} value={industry}>
-                  {industry}
-                </option>
-              ))}
-            </select>
-          </label>
+                <label className="mt-5 block">
+                  <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Industry
+                  </span>
+                  <select
+                    value={industryFilter}
+                    onChange={(event) => setIndustryFilter(event.target.value)}
+                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-portal-green/40 focus:ring-2 focus:ring-portal-green/15"
+                  >
+                    {industries.map((industry) => (
+                      <option key={industry} value={industry}>
+                        {industry}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-          <label className="mt-5 block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Location
-            </span>
-            <select
-              value={locationFilter}
-              onChange={(event) => setLocationFilter(event.target.value)}
-              className="w-full rounded-2xl border border-brand-green/15 bg-white px-4 py-3 text-sm text-brand-ink outline-none transition focus:border-brand-gold/60"
-            >
-              {locations.map((location) => (
-                <option key={location} value={location}>
-                  {location}
-                </option>
-              ))}
-            </select>
-          </label>
+                <label className="mt-5 block">
+                  <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Location
+                  </span>
+                  <select
+                    value={locationFilter}
+                    onChange={(event) => setLocationFilter(event.target.value)}
+                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-portal-green/40 focus:ring-2 focus:ring-portal-green/15"
+                  >
+                    {locations.map((location) => (
+                      <option key={location} value={location}>
+                        {location}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
 
-          <div className="mt-6 rounded-[1.5rem] border border-brand-green/10 bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-gold">
-              Directory Size
-            </p>
-            <p className="mt-3 text-3xl font-semibold text-brand-green">
-              {filteredCompanies.length}
-            </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Companies currently matching your search and filter criteria.
-            </p>
+              <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50 p-6 shadow-sm sm:p-7">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                  Matches
+                </p>
+                <p className="mt-4 text-4xl font-extrabold tabular-nums text-slate-900">
+                  {filteredCompanies.length}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Companies listed with your current search and filters.
+                </p>
+              </div>
+            </aside>
+
+            <section className="min-w-0">
+              <div className="flex flex-col gap-2 border-b border-slate-200/90 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                    Directory
+                  </p>
+                  <h2 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                    Host organisations
+                  </h2>
+                </div>
+                <p className="text-sm text-slate-500">
+                  {companies.length} total · {filteredCompanies.length} shown
+                </p>
+              </div>
+
+              {filteredCompanies.length === 0 ? (
+                <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-8 py-14 text-center">
+                  <p className="text-lg font-extrabold text-slate-900">
+                    No companies match
+                  </p>
+                  <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600">
+                    Try a broader keyword or reset industry and location filters.
+                  </p>
+                </div>
+              ) : (
+                <ul className="mt-8 space-y-4">
+                  {filteredCompanies.map((company) => (
+                    <li key={company.id}>
+                      <article className="group rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:border-portal-green/25 hover:shadow-[0_16px_40px_rgba(0,77,38,0.08)] sm:p-6">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="flex min-w-0 gap-4">
+                            <span
+                              className="mt-1 hidden h-14 w-1.5 shrink-0 rounded-full bg-portal-green/25 transition group-hover:bg-portal-green sm:block"
+                              aria-hidden
+                            />
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 gap-y-1">
+                                <span className="rounded-full bg-[#e8e8ea] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-800">
+                                  {company.industry}
+                                </span>
+                                <span className="rounded-full border border-slate-200/90 bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-800">
+                                  {company.location}
+                                </span>
+                              </div>
+                              <h3 className="mt-3 text-xl font-extrabold leading-snug text-slate-900">
+                                {company.name}
+                              </h3>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-5 grid gap-4 rounded-xl border border-slate-100 bg-[#f8fafc] p-4 sm:grid-cols-2">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                              Previous acceptance
+                            </p>
+                            <p className="mt-2 text-sm font-semibold text-portal-green">
+                              {company.previousInternshipAcceptance}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                              Location
+                            </p>
+                            <p className="mt-2 text-sm font-semibold text-slate-800">
+                              {company.location}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-5 border-t border-slate-100 pt-5">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                            Notes & advice
+                          </p>
+                          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                            {company.notes}
+                          </p>
+                        </div>
+                      </article>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
-        </aside>
-
-        <section className="space-y-5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-brand-gold">
-                Directory Listing
-              </p>
-              <h2 className="mt-2 text-3xl font-semibold text-brand-ink">
-                Internship-ready companies
-              </h2>
-            </div>
-            <p className="text-sm text-slate-500">
-              Filter by industry or location to narrow the list
-            </p>
-          </div>
-
-          {filteredCompanies.length === 0 ? (
-            <div className="card-surface border-brand-green/10 p-8 text-center">
-              <h3 className="text-2xl font-semibold text-brand-ink">
-                No companies match that filter
-              </h3>
-              <p className="mt-3 text-sm leading-7 text-slate-600">
-                Try a broader keyword or reset one of the dropdown filters.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-5 lg:grid-cols-2">
-              {filteredCompanies.map((company) => (
-                <article
-                  key={company.id}
-                  className="rounded-[1.85rem] border border-brand-green/10 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-brand-gold/40 hover:shadow-[0_22px_40px_rgba(16,69,40,0.10)]"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
-                        {company.industry}
-                      </p>
-                      <h3 className="mt-2 text-2xl font-semibold text-brand-ink">
-                        {company.name}
-                      </h3>
-                    </div>
-                    <span className="rounded-full bg-brand-mist px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-green">
-                      {company.location}
-                    </span>
-                  </div>
-
-                  <div className="mt-5 grid gap-4 rounded-[1.35rem] border border-brand-green/10 bg-brand-surface p-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                        Previous Acceptance
-                      </p>
-                      <p className="mt-2 text-sm font-semibold text-brand-green">
-                        {company.previousInternshipAcceptance}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                        Location
-                      </p>
-                      <p className="mt-2 text-sm font-semibold text-brand-ink">
-                        {company.location}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                      Notes and Advice
-                    </p>
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
-                      {company.notes}
-                    </p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </section>
+        </div>
+      </div>
     </div>
   );
 }

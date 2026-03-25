@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuthSession } from "@/lib/hooks/use-auth-session";
 
 const links = [
   { href: "/", label: "Home" },
@@ -14,6 +15,7 @@ const links = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const { isAuthenticated, loading: authLoading, logout } = useAuthSession();
   const hasUnreadAnnouncements = true;
 
   return (
@@ -84,12 +86,26 @@ export function Navbar() {
               <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-portal-green" />
             ) : null}
           </Link>
-          <Link
-            href="/login"
-            className="rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-greenDeep transition hover:bg-[#c79022]"
-          >
-            Login
-          </Link>
+          {authLoading ? (
+            <span className="rounded-full px-4 py-2 text-sm font-semibold text-white/60">
+              …
+            </span>
+          ) : isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/15"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-greenDeep transition hover:bg-[#c79022]"
+            >
+              Login
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-3 lg:hidden">
@@ -115,12 +131,26 @@ export function Navbar() {
               <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-portal-green" />
             ) : null}
           </Link>
-          <Link
-            href="/login"
-            className="rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-greenDeep"
-          >
-            Login
-          </Link>
+          {authLoading ? (
+            <span className="rounded-full px-4 py-2 text-sm font-semibold text-white/60">
+              …
+            </span>
+          ) : isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-greenDeep"
+            >
+              Login
+            </Link>
+          )}
         </div>
       </div>
 

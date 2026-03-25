@@ -13,6 +13,7 @@ export type Database = {
         Row: {
           id: string;
           full_name: string | null;
+          email: string | null;
           number: string | null;
           class_name: string | null;
           year_group: string | null;
@@ -23,6 +24,7 @@ export type Database = {
         Insert: {
           id: string;
           full_name?: string | null;
+          email?: string | null;
           number?: string | null;
           class_name?: string | null;
           year_group?: string | null;
@@ -32,12 +34,14 @@ export type Database = {
         };
         Update: {
           full_name?: string | null;
+          email?: string | null;
           number?: string | null;
           class_name?: string | null;
           year_group?: string | null;
           role?: "student" | "admin";
           updated_at?: string;
         };
+        Relationships: [];
       };
       categories: {
         Row: {
@@ -58,6 +62,7 @@ export type Database = {
           description?: string;
           created_at?: string;
         };
+        Relationships: [];
       };
       knowledge_articles: {
         Row: {
@@ -87,6 +92,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["knowledge_articles"]["Insert"]>;
+        Relationships: [];
       };
       companies: {
         Row: {
@@ -110,6 +116,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["companies"]["Insert"]>;
+        Relationships: [];
       };
       templates: {
         Row: {
@@ -137,6 +144,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["templates"]["Insert"]>;
+        Relationships: [];
       };
       announcements: {
         Row: {
@@ -156,6 +164,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["announcements"]["Insert"]>;
+        Relationships: [];
       };
       experiences: {
         Row: {
@@ -181,6 +190,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["experiences"]["Insert"]>;
+        Relationships: [];
       };
     };
     Views: Record<string, never>;

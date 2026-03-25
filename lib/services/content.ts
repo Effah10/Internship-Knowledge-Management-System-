@@ -21,7 +21,7 @@ export async function getTemplates() {
 }
 
 export async function getAnnouncements() {
-  return getAllAnnouncements();
+  return getAllAnnouncements({ publishedOnly: true });
 }
 
 export async function getExperiences() {

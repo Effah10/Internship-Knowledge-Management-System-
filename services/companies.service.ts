@@ -1,17 +1,9 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/types";
 import type { Company } from "@/lib/types/entities";
 
-type CompanyRow = {
-  id: string;
-  name: string;
-  industry: string | null;
-  location: string | null;
-  contact_info: string | null;
-  notes: string | null;
-  previous_acceptance: string | null;
-  created_at: string;
-  updated_at: string;
-};
+/** Raw row from PostgREST — supports both current schema and legacy column names. */
+type CompanyRowRaw = Record<string, unknown>;
 
 type QueryOptions = {
   throwOnError?: boolean;
@@ -42,38 +34,71 @@ function toError(error: unknown, fallbackMessage: string) {
   return error instanceof Error ? error : new Error(fallbackMessage);
 }
 
-function mapCompany(row: CompanyRow): Company {
+function mapCompany(row: CompanyRowRaw): Company {
+  const id = String(row.id ?? "");
+  const name = String(row.name ?? "");
+  const industry =
+    typeof row.industry === "string" && row.industry.length > 0
+      ? row.industry
+      : "Unspecified Industry";
+  const location =
+    typeof row.location === "string" && row.location.length > 0
+      ? row.location
+      : "Unspecified Location";
+  const previousInternshipAcceptance =
+    pickString(row, [
+      "previous_internship_acceptance",
+      "previous_acceptance",
+    ]) ?? "Not specified";
+  const notes =
+    pickString(row, ["notes", "contact_info"]) ?? "No notes available.";
+
   return {
-    id: row.id,
-    name: row.name,
-    industry: row.industry ?? "Unspecified Industry",
-    location: row.location ?? "Unspecified Location",
-    previousInternshipAcceptance:
-      row.previous_acceptance ?? "Not specified",
-    notes: row.notes ?? row.contact_info ?? "No notes available.",
+    id,
+    name,
+    industry,
+    location,
+    previousInternshipAcceptance,
+    notes,
   };
 }
 
-function mapCreatePayload(input: CompanyCreateInput) {
+function pickString(
+  row: CompanyRowRaw,
+  keys: string[],
+): string | null {
+  for (const key of keys) {
+    const v = row[key];
+    if (typeof v === "string" && v.length > 0) {
+      return v;
+    }
+  }
+  return null;
+}
+
+function mapCreatePayload(
+  input: CompanyCreateInput,
+): Database["public"]["Tables"]["companies"]["Insert"] {
   return {
     name: input.name,
     industry: input.industry ?? "",
     location: input.location ?? "",
-    contact_info: input.contactInfo ?? null,
-    notes: input.notes ?? null,
-    previous_acceptance: input.previousInternshipAcceptance ?? null,
+    notes: input.notes ?? "",
+    previous_internship_acceptance:
+      input.previousInternshipAcceptance ?? "",
+    published: true,
   };
 }
 
-function mapUpdatePayload(input: CompanyUpdateInput) {
+function mapUpdatePayload(
+  input: CompanyUpdateInput,
+): Database["public"]["Tables"]["companies"]["Update"] {
   return {
     name: input.name,
     industry: input.industry,
     location: input.location,
-    contact_info: input.contactInfo,
     notes: input.notes,
-    previous_acceptance: input.previousInternshipAcceptance,
-    updated_at: new Date().toISOString(),
+    previous_internship_acceptance: input.previousInternshipAcceptance,
   };
 }
 
@@ -102,11 +127,9 @@ export async function getAllCompanies(options?: QueryOptions) {
 
     const { data, error } = await supabase
       .from("companies")
-      .select(
-        "id, name, industry, location, contact_info, notes, previous_acceptance, created_at, updated_at",
-      )
+      .select("*")
       .order("name", { ascending: true });
-    const rows = (data ?? []) as CompanyRow[];
+    const rows = (data ?? []) as CompanyRowRaw[];
 
     if (error) {
       throw error;
@@ -129,11 +152,11 @@ export async function getCompanyById(id: string, options?: QueryOptions) {
     const { data, error } = await supabase
       .from("companies")
       .select(
-        "id, name, industry, location, contact_info, notes, previous_acceptance, created_at, updated_at",
+        "id, name, industry, location, notes, previous_internship_acceptance, published, created_at",
       )
       .eq("id", id)
       .single();
-    const row = data as CompanyRow | null;
+    const row = data as CompanyRowRaw | null;
 
     if (error) {
       throw error;
@@ -162,12 +185,10 @@ export async function createCompany(
       throw new Error("Supabase is not configured. Company creation is unavailable.");
     }
 
-    const table = supabase.from("companies") as any;
-    const { data, error } = await table
+    const { data, error } = await supabase
+      .from("companies")
       .insert(mapCreatePayload(payload))
-      .select(
-        "id, name, industry, location, contact_info, notes, previous_acceptance, created_at, updated_at",
-      )
+      .select("*")
       .single();
 
     if (error) {
@@ -175,7 +196,7 @@ export async function createCompany(
     }
 
     return {
-      data: data ? mapCompany(data as CompanyRow) : null,
+      data: data ? mapCompany(data as CompanyRowRaw) : null,
       error: null,
     };
   } catch (error) {
@@ -200,13 +221,11 @@ export async function updateCompany(
       throw new Error("Supabase is not configured. Company updates are unavailable.");
     }
 
-    const table = supabase.from("companies") as any;
-    const { data, error } = await table
+    const { data, error } = await supabase
+      .from("companies")
       .update(mapUpdatePayload(payload))
       .eq("id", id)
-      .select(
-        "id, name, industry, location, contact_info, notes, previous_acceptance, created_at, updated_at",
-      )
+      .select("*")
       .single();
 
     if (error) {
@@ -214,7 +233,7 @@ export async function updateCompany(
     }
 
     return {
-      data: data ? mapCompany(data as CompanyRow) : null,
+      data: data ? mapCompany(data as CompanyRowRaw) : null,
       error: null,
     };
   } catch (error) {
@@ -236,8 +255,7 @@ export async function deleteCompany(id: string): Promise<DeleteResult> {
       throw new Error("Supabase is not configured. Company deletion is unavailable.");
     }
 
-    const table = supabase.from("companies") as any;
-    const { error } = await table.delete().eq("id", id);
+    const { error } = await supabase.from("companies").delete().eq("id", id);
 
     if (error) {
       throw error;
