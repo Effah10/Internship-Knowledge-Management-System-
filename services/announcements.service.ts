@@ -7,18 +7,13 @@ type AnnouncementRow = {
   content: string;
   is_important: boolean | null;
   created_at: string;
-  updated_at: string;
 };
 
-export type AnnouncementCreateInput = {
+export type AnnouncementWriteInput = {
   title: string;
-  summary: string;
-  publishedAt?: string;
-  pinned?: boolean;
-  important?: boolean;
+  content: string;
+  isImportant?: boolean;
 };
-
-export type AnnouncementUpdateInput = Partial<AnnouncementCreateInput>;
 
 type MutationResult = {
   data: Announcement | null;
@@ -34,8 +29,51 @@ type QueryOptions = {
   throwOnError?: boolean;
 };
 
+export type AnnouncementsListResult = {
+  announcements: Announcement[];
+  error: string | null;
+};
+
+const IS_DEV = process.env.NODE_ENV === "development";
+
+type PostgrestErrorLike = {
+  message?: string;
+  code?: string;
+  details?: string;
+  hint?: string;
+};
+
 function toError(error: unknown, fallbackMessage: string) {
-  return error instanceof Error ? error : new Error(fallbackMessage);
+  if (error instanceof Error) {
+    return error;
+  }
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof (error as { message: unknown }).message === "string"
+  ) {
+    return new Error((error as { message: string }).message);
+  }
+  return new Error(fallbackMessage);
+}
+
+function normalizeAnnouncementError(error: unknown): Error {
+  const e = error as PostgrestErrorLike;
+  const code = e?.code ?? "";
+  const msg = (e?.message ?? "").toLowerCase();
+
+  if (
+    code === "42501" ||
+    msg.includes("row-level security") ||
+    msg.includes("permission denied")
+  ) {
+    return new Error(
+      "Permission denied by row-level security for announcements.",
+    );
+  }
+
+  return toError(error, "Announcement operation failed.");
 }
 
 function handleQueryError(error: unknown, options?: QueryOptions): [] {
@@ -74,28 +112,41 @@ function sortAnnouncements(items: Announcement[]) {
   });
 }
 
-function mapCreatePayload(input: AnnouncementCreateInput) {
+function mapCreatePayload(input: AnnouncementWriteInput) {
   return {
-    title: input.title,
-    content: input.summary,
-    is_important: input.important ?? false,
-    created_at: input.publishedAt
-      ? new Date(input.publishedAt).toISOString()
-      : undefined,
+    title: input.title.trim(),
+    content: input.content.trim(),
+    is_important: Boolean(input.isImportant),
   };
 }
 
-function mapUpdatePayload(input: AnnouncementUpdateInput) {
+function mapUpdatePayload(input: AnnouncementWriteInput) {
   return {
-    title: input.title,
-    content: input.summary,
-    is_important:
-      typeof input.important === "boolean" ? input.important : undefined,
-    created_at: input.publishedAt
-      ? new Date(input.publishedAt).toISOString()
-      : undefined,
-    updated_at: new Date().toISOString(),
+    title: input.title.trim(),
+    content: input.content.trim(),
+    is_important: Boolean(input.isImportant),
   };
+}
+
+function validateWriteInput(input: AnnouncementWriteInput): string | null {
+  if (!input.title.trim()) {
+    return "Title is required.";
+  }
+  if (!input.content.trim()) {
+    return "Content is required.";
+  }
+  return null;
+}
+
+export async function listAnnouncementsForAdmin(): Promise<AnnouncementsListResult> {
+  try {
+    const announcements = await getAllAnnouncements({ throwOnError: true });
+    return { announcements, error: null };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to load announcements.";
+    return { announcements: [], error: message };
+  }
 }
 
 export async function getAllAnnouncements(options?: QueryOptions) {
@@ -108,7 +159,7 @@ export async function getAllAnnouncements(options?: QueryOptions) {
 
     const { data, error } = await supabase
       .from("announcements")
-      .select("id, title, content, is_important, created_at, updated_at")
+      .select("id, title, content, is_important, created_at")
       .order("is_important", { ascending: false })
       .order("created_at", { ascending: false });
 
@@ -132,7 +183,7 @@ export async function getAnnouncementById(id: string, options?: QueryOptions) {
 
     const { data, error } = await supabase
       .from("announcements")
-      .select("id, title, content, is_important, created_at, updated_at")
+      .select("id, title, content, is_important, created_at")
       .eq("id", id)
       .single();
 
@@ -154,20 +205,39 @@ export async function getAnnouncementById(id: string, options?: QueryOptions) {
 }
 
 export async function createAnnouncement(
-  payload: AnnouncementCreateInput,
+  payload: AnnouncementWriteInput,
 ): Promise<MutationResult> {
+  const invalid = validateWriteInput(payload);
+  if (invalid) {
+    return { data: null, error: new Error(invalid) };
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
 
     if (!supabase) {
-      throw new Error("Supabase is not configured. Announcement creation is unavailable.");
+      throw new Error(
+        "Supabase is not configured. Announcement creation is unavailable.",
+      );
     }
 
-    const table = supabase.from("announcements") as any;
-    const { data, error } = await table
-      .insert(mapCreatePayload(payload))
-      .select("id, title, content, is_important, created_at, updated_at")
+    const insertPayload = mapCreatePayload(payload);
+    if (IS_DEV) {
+      console.log("[admin-announcements-debug] create payload", insertPayload);
+    }
+
+    const { data, error } = await supabase
+      .from("announcements")
+      .insert(insertPayload)
+      .select("id, title, content, is_important, created_at")
       .single();
+
+    if (IS_DEV) {
+      console.log("[admin-announcements-debug] create raw response", {
+        data,
+        error,
+      });
+    }
 
     if (error) {
       throw error;
@@ -178,7 +248,7 @@ export async function createAnnouncement(
       error: null,
     };
   } catch (error) {
-    const normalizedError = toError(error, "Announcement creation failed.");
+    const normalizedError = normalizeAnnouncementError(error);
     console.error("[announcements.service] Create failed:", normalizedError);
 
     return {
@@ -190,21 +260,49 @@ export async function createAnnouncement(
 
 export async function updateAnnouncement(
   id: string,
-  payload: AnnouncementUpdateInput,
+  payload: AnnouncementWriteInput,
 ): Promise<MutationResult> {
+  const invalid = validateWriteInput(payload);
+  if (invalid) {
+    return { data: null, error: new Error(invalid) };
+  }
+
+  const announcementId = id.trim();
+  if (!announcementId) {
+    return { data: null, error: new Error("Announcement id is required.") };
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
 
     if (!supabase) {
-      throw new Error("Supabase is not configured. Announcement updates are unavailable.");
+      throw new Error(
+        "Supabase is not configured. Announcement updates are unavailable.",
+      );
     }
 
-    const table = supabase.from("announcements") as any;
-    const { data, error } = await table
-      .update(mapUpdatePayload(payload))
-      .eq("id", id)
-      .select("id, title, content, is_important, created_at, updated_at")
+    const updatePayload = mapUpdatePayload(payload);
+    if (IS_DEV) {
+      console.log("[admin-announcements-debug] update payload", {
+        announcementId,
+        payload: updatePayload,
+      });
+    }
+
+    const { data, error } = await supabase
+      .from("announcements")
+      .update(updatePayload)
+      .eq("id", announcementId)
+      .select("id, title, content, is_important, created_at")
       .single();
+
+    if (IS_DEV) {
+      console.log("[admin-announcements-debug] update raw response", {
+        announcementId,
+        data,
+        error,
+      });
+    }
 
     if (error) {
       throw error;
@@ -215,7 +313,7 @@ export async function updateAnnouncement(
       error: null,
     };
   } catch (error) {
-    const normalizedError = toError(error, "Announcement update failed.");
+    const normalizedError = normalizeAnnouncementError(error);
     console.error("[announcements.service] Update failed:", normalizedError);
 
     return {
@@ -226,18 +324,40 @@ export async function updateAnnouncement(
 }
 
 export async function deleteAnnouncement(id: string): Promise<DeleteResult> {
+  const announcementId = id.trim();
+  if (!announcementId) {
+    return { success: false, error: new Error("Announcement id is required.") };
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
 
     if (!supabase) {
-      throw new Error("Supabase is not configured. Announcement deletion is unavailable.");
+      throw new Error(
+        "Supabase is not configured. Announcement deletion is unavailable.",
+      );
     }
 
-    const table = supabase.from("announcements") as any;
-    const { error } = await table.delete().eq("id", id);
+    const { data, error } = await supabase
+      .from("announcements")
+      .delete()
+      .eq("id", announcementId)
+      .select("id");
+
+    if (IS_DEV) {
+      console.log("[admin-announcements-debug] delete raw response", {
+        announcementId,
+        data,
+        error,
+      });
+    }
 
     if (error) {
       throw error;
+    }
+
+    if (!data?.length) {
+      throw new Error("No announcement row was deleted.");
     }
 
     return {
@@ -245,7 +365,7 @@ export async function deleteAnnouncement(id: string): Promise<DeleteResult> {
       error: null,
     };
   } catch (error) {
-    const normalizedError = toError(error, "Announcement deletion failed.");
+    const normalizedError = normalizeAnnouncementError(error);
     console.error("[announcements.service] Delete failed:", normalizedError);
 
     return {

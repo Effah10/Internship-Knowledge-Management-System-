@@ -1,15 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+  createArticleAction,
+  deleteArticleAction,
+  updateArticleAction,
+} from "@/app/admin/articles/actions";
+import {
+  createAnnouncementAction,
+  deleteAnnouncementAction,
+  updateAnnouncementAction,
+} from "@/app/admin/announcements/actions";
 import { AdminEntityForm, AdminFormField } from "@/components/admin/admin-entity-form";
 import { AdminModal } from "@/components/admin/admin-modal";
-import { PortalPageHero } from "@/components/layout/portal-page-hero";
-import {
-  categories,
-} from "@/data/mock-data";
 import type {
   Announcement,
+  Category,
   Company,
   Experience,
   KnowledgeArticle,
@@ -37,6 +45,9 @@ type AdminPageClientProps = {
   initialTemplates: ResourceTemplate[];
   initialAnnouncements: Announcement[];
   initialExperiences: Experience[];
+  articleCategories?: Category[];
+  /** When set, show only this content module (used on /admin/[section] routes). */
+  entityOnly?: EntityKey;
 };
 
 function IconBook({ className }: { className?: string }) {
@@ -141,7 +152,7 @@ const resourceCategories = [
 const resourceTypes = ["DOCX", "PDF Guide", "XLSX", "Template"];
 const resourceActions = ["Download", "View"];
 
-const formConfigs: Record<
+const baseFormConfigs: Record<
   EntityKey,
   {
     singular: string;
@@ -157,19 +168,14 @@ const formConfigs: Record<
     description: "Create and maintain reusable internship guidance.",
     fields: [
       { name: "title", label: "Title", type: "text", required: true, placeholder: "Article title" },
-      { name: "slug", label: "Slug", type: "text", required: true, placeholder: "article-slug" },
+      { name: "slug", label: "Slug", type: "text", placeholder: "article-slug" },
       {
         name: "categoryId",
         label: "Category",
         type: "select",
-        required: true,
-        options: categories.map((category) => ({
-          label: category.name,
-          value: category.id,
-        })),
+        required: false,
+        options: [],
       },
-      { name: "updatedAt", label: "Updated Date", type: "date", required: true },
-      { name: "readTime", label: "Read Time", type: "text", required: true, placeholder: "e.g. 4 min read" },
       { name: "summary", label: "Summary", type: "textarea", required: true, placeholder: "Short article summary" },
       { name: "content", label: "Content", type: "textarea", required: true, placeholder: "Full article content" },
     ],
@@ -177,8 +183,6 @@ const formConfigs: Record<
       title: "",
       slug: "",
       categoryId: "",
-      updatedAt: "",
-      readTime: "",
       summary: "",
       content: "",
     }),
@@ -311,13 +315,27 @@ const formConfigs: Record<
   },
 };
 
+const ENTITY_SUMMARY_LABEL: Record<EntityKey, string> = {
+  articles: "Knowledge articles",
+  companies: "Companies",
+  templates: "Templates",
+  announcements: "Announce..",
+  experiences: "Experiences",
+};
+
 export function AdminPageClient({
   initialArticles,
   initialCompanies,
   initialTemplates,
   initialAnnouncements,
   initialExperiences,
+  articleCategories = [],
+  entityOnly,
 }: AdminPageClientProps) {
+  const router = useRouter();
+  const [isArticleSavePending, startArticleSaveTransition] = useTransition();
+  const [isArticleDeletePending, startArticleDeleteTransition] = useTransition();
+  const [isAnnouncementPending, startAnnouncementTransition] = useTransition();
   const [articleRecords, setArticleRecords] =
     useState<KnowledgeArticle[]>(initialArticles);
   const [companyRecords, setCompanyRecords] = useState<Company[]>(initialCompanies);
@@ -330,6 +348,49 @@ export function AdminPageClient({
   const [modalState, setModalState] = useState<ModalState>(null);
   const [formValues, setFormValues] = useState<FormValues>({});
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [articleSaveError, setArticleSaveError] = useState<string | null>(null);
+  const [announcementActionError, setAnnouncementActionError] = useState<
+    string | null
+  >(null);
+  const [articleDeleteError, setArticleDeleteError] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    setArticleRecords(initialArticles);
+  }, [initialArticles]);
+
+  useEffect(() => {
+    setAnnouncementRecords(initialAnnouncements);
+  }, [initialAnnouncements]);
+
+  const formConfigs = useMemo(
+    () => ({
+      ...baseFormConfigs,
+      articles: {
+        ...baseFormConfigs.articles,
+        fields: baseFormConfigs.articles.fields.map((field) =>
+          field.name === "categoryId"
+            ? {
+                ...field,
+                options: articleCategories.map((category) => ({
+                  label: category.name,
+                  value: category.id,
+                })),
+              }
+            : field,
+        ),
+        createEmpty: () => ({
+          title: "",
+          slug: "",
+          categoryId: articleCategories[0]?.id ?? "",
+          summary: "",
+          content: "",
+        }),
+      },
+    }),
+    [articleCategories],
+  );
 
   const recordsByEntity = {
     articles: articleRecords,
@@ -338,6 +399,30 @@ export function AdminPageClient({
     announcements: announcementRecords,
     experiences: experienceRecords,
   };
+
+  const articleCategoryNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    articleCategories.forEach((category) => {
+      map.set(category.id, category.name);
+    });
+    return map;
+  }, [articleCategories]);
+
+  function displayArticleCategory(article: KnowledgeArticle) {
+    const byId = article.categoryId
+      ? articleCategoryNameById.get(article.categoryId)
+      : undefined;
+
+    if (byId) {
+      return byId;
+    }
+
+    if (article.category && article.category !== article.categoryId) {
+      return article.category;
+    }
+
+    return "Uncategorized";
+  }
 
   const summaryCards = useMemo(
     () => [
@@ -360,7 +445,7 @@ export function AdminPageClient({
         Icon: IconFile,
       },
       {
-        label: "Announcements",
+        label: "Announce..",
         value: announcementRecords.length,
         hint: "Notices & updates",
         Icon: IconMegaphone,
@@ -413,7 +498,7 @@ export function AdminPageClient({
       headers: ["Title", "Category", "Updated"],
       rows: articleRecords.map((article) => ({
         id: article.id,
-        cells: [article.title, article.category, article.updatedAt],
+        cells: [article.title, displayArticleCategory(article), article.updatedAt],
       })),
     },
     {
@@ -468,13 +553,28 @@ export function AdminPageClient({
     },
   ];
 
+  const visibleSections = entityOnly
+    ? managementSections.filter((s) => s.id === entityOnly)
+    : managementSections;
+
+  const summaryCardsForView = entityOnly
+    ? summaryCards.filter(
+        (c) => c.label === ENTITY_SUMMARY_LABEL[entityOnly],
+      )
+    : summaryCards;
+
   function closeModal() {
     setModalState(null);
     setFormValues({});
     setFormErrors({});
+    setArticleSaveError(null);
+    setAnnouncementActionError(null);
+    setArticleDeleteError(null);
   }
 
   function openCreate(entity: EntityKey) {
+    setArticleSaveError(null);
+    setAnnouncementActionError(null);
     setModalState({ entity, mode: "create" });
     setFormValues(formConfigs[entity].createEmpty());
     setFormErrors({});
@@ -487,12 +587,16 @@ export function AdminPageClient({
       return;
     }
 
+    setArticleSaveError(null);
+    setAnnouncementActionError(null);
     setModalState({ entity, mode: "edit", recordId });
     setFormValues(buildFormValues(entity, record));
     setFormErrors({});
   }
 
   function openDelete(entity: EntityKey, recordId: string) {
+    setArticleDeleteError(null);
+    setAnnouncementActionError(null);
     setModalState({ entity, mode: "delete", recordId });
     setFormErrors({});
   }
@@ -509,12 +613,15 @@ export function AdminPageClient({
     switch (entity) {
       case "articles": {
         const article = record as KnowledgeArticle;
+        const categoryId = articleCategories.some(
+          (category) => category.id === article.categoryId,
+        )
+          ? article.categoryId
+          : (articleCategories[0]?.id ?? "");
         return {
           title: article.title,
           slug: article.slug,
-          categoryId: article.categoryId,
-          updatedAt: article.updatedAt,
-          readTime: article.readTime,
+          categoryId,
           summary: article.summary,
           content: article.content,
         };
@@ -598,7 +705,8 @@ export function AdminPageClient({
       case "articles": {
         const categoryId = normalizeString("categoryId");
         const categoryName =
-          categories.find((category) => category.id === categoryId)?.name ?? "";
+          articleCategories.find((category) => category.id === categoryId)?.name ??
+          "";
 
         return {
           id: generatedId,
@@ -667,20 +775,82 @@ export function AdminPageClient({
       return;
     }
 
+    if (modalState.entity === "articles") {
+      const categoryId = normalizeString("categoryId");
+      if (
+        categoryId &&
+        !articleCategories.some((category) => category.id === categoryId)
+      ) {
+        setArticleSaveError(
+          "Select a valid category from the database or leave it empty.",
+        );
+        return;
+      }
+
+      setArticleSaveError(null);
+
+      const input = {
+        title: normalizeString("title"),
+        slug: normalizeString("slug"),
+        summary: normalizeString("summary"),
+        content: normalizeString("content"),
+        categoryId: categoryId || undefined,
+      };
+
+      startArticleSaveTransition(async () => {
+        const result =
+          modalState.mode === "create"
+            ? await createArticleAction(input)
+            : await updateArticleAction(modalState.recordId ?? "", input);
+
+        if (!result.ok) {
+          setArticleSaveError(result.message);
+          return;
+        }
+
+        if (result.articles) {
+          setArticleRecords(result.articles);
+        }
+
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
+    if (modalState.entity === "announcements") {
+      setAnnouncementActionError(null);
+
+      const input = {
+        title: normalizeString("title"),
+        content: normalizeString("summary"),
+        isImportant: Boolean(formValues.important),
+      };
+
+      startAnnouncementTransition(async () => {
+        const result =
+          modalState.mode === "create"
+            ? await createAnnouncementAction(input)
+            : await updateAnnouncementAction(modalState.recordId ?? "", input);
+
+        if (!result.ok) {
+          setAnnouncementActionError(result.message);
+          return;
+        }
+
+        if (result.announcements) {
+          setAnnouncementRecords(result.announcements);
+        }
+
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
     const record = buildRecord(modalState.entity, modalState.recordId);
 
-    if (modalState.entity === "articles") {
-      const typedRecord = record as KnowledgeArticle;
-      if (modalState.mode === "create") {
-        setArticleRecords((current) => [typedRecord, ...current]);
-      } else {
-        setArticleRecords((current) =>
-          current.map((item) =>
-            item.id === modalState.recordId ? typedRecord : item,
-          ),
-        );
-      }
-    } else if (modalState.entity === "companies") {
+    if (modalState.entity === "companies") {
       const typedRecord = record as Company;
       if (modalState.mode === "create") {
         setCompanyRecords((current) => [typedRecord, ...current]);
@@ -697,17 +867,6 @@ export function AdminPageClient({
         setTemplateRecords((current) => [typedRecord, ...current]);
       } else {
         setTemplateRecords((current) =>
-          current.map((item) =>
-            item.id === modalState.recordId ? typedRecord : item,
-          ),
-        );
-      }
-    } else if (modalState.entity === "announcements") {
-      const typedRecord = record as Announcement;
-      if (modalState.mode === "create") {
-        setAnnouncementRecords((current) => [typedRecord, ...current]);
-      } else {
-        setAnnouncementRecords((current) =>
           current.map((item) =>
             item.id === modalState.recordId ? typedRecord : item,
           ),
@@ -735,19 +894,47 @@ export function AdminPageClient({
     }
 
     if (modalState.entity === "articles") {
-      setArticleRecords((current) =>
-        current.filter((item) => item.id !== modalState.recordId),
-      );
-    } else if (modalState.entity === "companies") {
+      const id = modalState.recordId!;
+      setArticleDeleteError(null);
+      startArticleDeleteTransition(async () => {
+        const result = await deleteArticleAction(id);
+        if (!result.ok) {
+          setArticleDeleteError(result.message);
+          return;
+        }
+        if (result.articles) {
+          setArticleRecords(result.articles);
+        }
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
+    if (modalState.entity === "announcements") {
+      const id = modalState.recordId!;
+      setAnnouncementActionError(null);
+      startAnnouncementTransition(async () => {
+        const result = await deleteAnnouncementAction(id);
+        if (!result.ok) {
+          setAnnouncementActionError(result.message);
+          return;
+        }
+        if (result.announcements) {
+          setAnnouncementRecords(result.announcements);
+        }
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
+    if (modalState.entity === "companies") {
       setCompanyRecords((current) =>
         current.filter((item) => item.id !== modalState.recordId),
       );
     } else if (modalState.entity === "templates") {
       setTemplateRecords((current) =>
-        current.filter((item) => item.id !== modalState.recordId),
-      );
-    } else if (modalState.entity === "announcements") {
-      setAnnouncementRecords((current) =>
         current.filter((item) => item.id !== modalState.recordId),
       );
     } else {
@@ -758,6 +945,15 @@ export function AdminPageClient({
 
     closeModal();
   }
+
+  const deleteModalDescription =
+    modalState?.mode === "delete" ?
+      modalState.entity === "articles"
+        ? "This permanently removes the article from the database (Supabase). It cannot be undone."
+      : modalState.entity === "announcements"
+        ? "This permanently removes the announcement from the database (Supabase). It cannot be undone."
+      : "This only updates the preview list on this screen. Database deletes for this section are not wired here yet."
+    : "";
 
   const activeRecord =
     modalState && modalState.recordId
@@ -787,63 +983,92 @@ export function AdminPageClient({
 
   return (
     <div className="space-y-0">
-      <PortalPageHero
-        eyebrow="Administration"
-        title="Training Unit dashboard"
-        description="Monitor content across the Internship Knowledge Management System, jump to each dataset, and manage records from one place—aligned with the portal look students see."
-        watermark="AD"
-      />
-
-      <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
-        <div className="page-shell space-y-10">
-          {/* Overview strip */}
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-8">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
-                  System overview
-                </p>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[1.65rem]">
-                  Content inventory
-                </h2>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-                  Counts reflect what is loaded from Supabase for this session.
-                  Use the shortcuts to preview how students see each area.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="rounded-2xl border border-portal-green/15 bg-gradient-to-br from-portal-green/[0.06] to-transparent px-6 py-4 text-center">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                    Total records
-                  </p>
-                  <p className="mt-1 text-3xl font-extrabold tabular-nums text-portal-green">
-                    {totalContentItems}
-                  </p>
+      <div className="relative z-10 pb-4 pt-0 sm:pb-8">
+        <div className="space-y-10">
+          {!entityOnly ? (
+              <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-8">
+                <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                      System overview
+                    </p>
+                    <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[1.65rem]">
+                      Content inventory
+                    </h2>
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+                      Counts reflect what is loaded from Supabase for this session.
+                      Use the shortcuts to preview how students see each area.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="rounded-2xl border border-portal-green/15 bg-gradient-to-br from-portal-green/[0.06] to-transparent px-6 py-4 text-center">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                        Total records
+                      </p>
+                      <p className="mt-1 text-3xl font-extrabold tabular-nums text-portal-green">
+                        {totalContentItems}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            <div className="mt-8 flex flex-wrap gap-2 border-t border-slate-200/80 pt-6">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                Public pages
-              </span>
-              <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
-                {quickLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="rounded-full border border-slate-200/90 bg-[#f8fafc] px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-portal-green/30 hover:bg-white hover:text-portal-green"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
+                <div className="mt-8 flex flex-wrap gap-2 border-t border-slate-200/80 pt-6">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Public pages
+                  </span>
+                  <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+                    {quickLinks.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="rounded-full border border-slate-200/90 bg-[#f8fafc] px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-portal-green/30 hover:bg-white hover:text-portal-green"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </section>
+          ) : null}
 
-          <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {summaryCards.map((stat) => {
+          <section
+            className={
+              entityOnly
+                ? "grid max-w-lg gap-5"
+                : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+            }
+          >
+            {summaryCardsForView.map((stat) => {
               const Icon = stat.Icon;
+              const isAnnouncementsOrExperiences =
+                stat.label === "Announce.." ||
+                stat.label === "Experiences";
+
+              if (isAnnouncementsOrExperiences) {
+                return (
+                  <article
+                    key={stat.label}
+                    className="group relative overflow-visible rounded-2xl border border-slate-200/90 bg-white p-5 pl-4 shadow-[0_12px_40px_rgba(0,77,38,0.05)] transition hover:border-portal-green/20 hover:shadow-[0_16px_44px_rgba(0,77,38,0.08)]"
+                  >
+                    <span
+                      className="absolute right-3 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-xl bg-portal-green/[0.08] text-portal-green shadow-sm transition group-hover:bg-portal-green/[0.12]"
+                      aria-hidden
+                    >
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <div className="max-w-[calc(100%-3.25rem)] pr-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                        {stat.label}
+                      </p>
+                      <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-900">
+                        {stat.value}
+                      </p>
+                      <p className="mt-2 text-xs text-slate-500">{stat.hint}</p>
+                    </div>
+                  </article>
+                );
+              }
+
               return (
                 <article
                   key={stat.label}
@@ -868,7 +1093,14 @@ export function AdminPageClient({
             })}
           </section>
 
-          <section className="grid gap-8 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)] xl:gap-10">
+          <section
+            className={
+              entityOnly
+                ? "space-y-8"
+                : "grid gap-8 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)] xl:gap-10"
+            }
+          >
+            {!entityOnly ? (
             <aside className="h-fit space-y-6 xl:sticky xl:top-24">
               <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)]">
                 <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
@@ -912,16 +1144,17 @@ export function AdminPageClient({
                 </div>
               </div>
             </aside>
+            ) : null}
 
-            <div className="space-y-8">
-              {managementSections.map((section) => (
+            <div className="min-w-0 space-y-8">
+              {visibleSections.map((section) => (
                 <section
                   key={section.id}
                   id={section.id}
                   className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-8"
                 >
-                  <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
+                  <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+                    <div className="min-w-0 flex-1 pr-2">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
                         Content module
                       </p>
@@ -932,11 +1165,11 @@ export function AdminPageClient({
                         {section.description}
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex w-full shrink-0 flex-nowrap items-center justify-end gap-2 sm:ml-2 sm:w-auto sm:pl-3 md:ml-4 md:pl-4">
                       <button
                         type="button"
                         onClick={() => openCreate(section.id)}
-                        className="rounded-xl bg-portal-green px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-green-dark"
+                        className="whitespace-nowrap rounded-xl bg-portal-green px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-green-dark sm:px-4"
                       >
                         Add
                       </button>
@@ -945,7 +1178,7 @@ export function AdminPageClient({
                         onClick={() =>
                           section.rows[0] && openEdit(section.id, section.rows[0].id)
                         }
-                        className="rounded-xl border border-slate-200/90 bg-[#f8fafc] px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-portal-green/25 hover:text-portal-green"
+                        className="whitespace-nowrap rounded-xl border border-slate-200/90 bg-[#f8fafc] px-3 py-2 text-sm font-semibold text-slate-800 transition hover:border-portal-green/25 hover:text-portal-green sm:px-4"
                       >
                         Edit first
                       </button>
@@ -955,7 +1188,7 @@ export function AdminPageClient({
                           section.rows[0] &&
                           openDelete(section.id, section.rows[0].id)
                         }
-                        className="rounded-xl border border-red-200/90 bg-red-50/90 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                        className="whitespace-nowrap rounded-xl border border-red-200/90 bg-red-50/90 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 sm:px-4"
                       >
                         Delete first
                       </button>
@@ -1032,7 +1265,7 @@ export function AdminPageClient({
         modalState.mode === "delete" ? (
           <AdminModal
             title={`Delete ${formConfigs[modalState.entity].singular}`}
-            description="This action only updates local state for now. Replace the handlers with the matching service-layer mutations when live admin editing is enabled."
+            description={deleteModalDescription}
             onClose={closeModal}
           >
             <div className="space-y-6">
@@ -1041,14 +1274,41 @@ export function AdminPageClient({
                   Confirm Delete
                 </p>
                 <p className="mt-3 text-sm leading-7 text-slate-700">
-                  You are about to remove this{" "}
-                  {formConfigs[modalState.entity].singular}. The current admin
-                  UI still uses local state updates so the visual experience
-                  stays stable during Supabase integration.
+                  {modalState.entity === "articles" ?
+                    <>
+                      You are about to delete this knowledge article from
+                      Supabase. The list will refresh from the database after a
+                      successful delete.
+                    </>
+                  : modalState.entity === "announcements" ?
+                    <>
+                      You are about to delete this announcement from Supabase.
+                      The list will refresh from the database after a successful
+                      delete.
+                    </>
+                  : <>
+                      You are about to remove this{" "}
+                      {formConfigs[modalState.entity].singular} from this
+                      dashboard preview only. Changes are not saved to the
+                      database for this content type yet.
+                    </>
+                  }
                 </p>
                 {activeRecord ? (
                   <p className="mt-3 text-sm font-semibold text-brand-ink">
                     Selected record: {getRecordLabel()}
+                  </p>
+                ) : null}
+                {(modalState.entity === "articles" && articleDeleteError) ||
+                (modalState.entity === "announcements" &&
+                  announcementActionError) ? (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-xl border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-800"
+                  >
+                    {modalState.entity === "articles"
+                      ? articleDeleteError
+                      : announcementActionError}
                   </p>
                 ) : null}
               </div>
@@ -1063,10 +1323,19 @@ export function AdminPageClient({
                 </button>
                 <button
                   type="button"
+                  disabled={
+                    (modalState.entity === "articles" && isArticleDeletePending) ||
+                    (modalState.entity === "announcements" &&
+                      isAnnouncementPending)
+                  }
                   onClick={handleDelete}
-                  className="rounded-full border border-red-200 bg-red-50 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                  className="rounded-full border border-red-200 bg-red-50 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Delete Record
+                  {(modalState.entity === "articles" && isArticleDeletePending) ||
+                  (modalState.entity === "announcements" &&
+                    isAnnouncementPending) ?
+                    "Deleting…"
+                  : "Delete Record"}
                 </button>
               </div>
             </div>
@@ -1079,12 +1348,29 @@ export function AdminPageClient({
             description={formConfigs[modalState.entity].description}
             onClose={closeModal}
           >
+            {(modalState.entity === "articles" && articleSaveError) ||
+            (modalState.entity === "announcements" &&
+              announcementActionError) ? (
+              <div
+                role="alert"
+                className="mb-5 rounded-[1.2rem] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+              >
+                {modalState.entity === "articles"
+                  ? articleSaveError
+                  : announcementActionError}
+              </div>
+            ) : null}
             <AdminEntityForm
               fields={formConfigs[modalState.entity].fields}
               values={formValues}
               errors={formErrors}
               submitLabel={
-                modalState.mode === "create" ? "Create Record" : "Save Changes"
+                (modalState.entity === "articles" && isArticleSavePending) ||
+                (modalState.entity === "announcements" && isAnnouncementPending)
+                  ? "Saving..."
+                  : modalState.mode === "create"
+                    ? "Create Record"
+                    : "Save Changes"
               }
               onChange={(name, value) =>
                 setFormValues((current) => ({ ...current, [name]: value }))

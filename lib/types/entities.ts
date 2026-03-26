@@ -27,6 +27,9 @@ export type KnowledgeArticle = {
   content: string;
   updatedAt: string;
   readTime: string;
+  /** ISO date string from DB when available (admin / lists). */
+  createdAt?: string;
+  published?: boolean;
 };
 
 export type Company = {

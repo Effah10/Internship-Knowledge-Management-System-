@@ -1,10 +1,8 @@
-import { loadAdminWorkspaceData } from "@/lib/admin/load-workspace-data";
-import { requireAdminUser } from "@/lib/auth/guards";
 import { AdminPageClient } from "@/app/admin/admin-page-client";
+import { loadAdminWorkspaceData } from "@/lib/admin/load-workspace-data";
 
 export default async function AdminCompaniesPage() {
-  await requireAdminUser({ redirectTo: "/login" });
   const data = await loadAdminWorkspaceData();
 
-  return <AdminPageClient singleEntity="companies" {...data} />;
+  return <AdminPageClient entityOnly="companies" {...data} />;
 }

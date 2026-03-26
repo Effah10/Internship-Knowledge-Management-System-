@@ -1,27 +1,16 @@
 import { AdminPageClient } from "@/app/admin/admin-page-client";
-import { requireAdminUser } from "@/lib/auth/guards";
-import { getAllAnnouncements } from "@/services/announcements";
-import { getAllArticles } from "@/services/articles";
-import { getAllCompanies } from "@/services/companies";
-import { getAllExperiences } from "@/services/experiences";
-import { getAllTemplates } from "@/services/templates";
+import { loadAdminWorkspaceData } from "@/lib/admin/load-workspace-data";
+import { getAllCategories } from "@/services/categories";
 
 export default async function AdminPage() {
-  await requireAdminUser({ redirectTo: "/login" });
-
-  const [
+  const {
     initialArticles,
     initialCompanies,
     initialTemplates,
     initialAnnouncements,
     initialExperiences,
-  ] = await Promise.all([
-    getAllArticles(),
-    getAllCompanies(),
-    getAllTemplates(),
-    getAllAnnouncements(),
-    getAllExperiences(),
-  ]);
+  } = await loadAdminWorkspaceData();
+  const articleCategories = await getAllCategories();
 
   return (
     <AdminPageClient
@@ -30,6 +19,7 @@ export default async function AdminPage() {
       initialTemplates={initialTemplates}
       initialAnnouncements={initialAnnouncements}
       initialExperiences={initialExperiences}
+      articleCategories={articleCategories}
     />
   );
 }

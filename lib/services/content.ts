@@ -1,15 +1,34 @@
+import type { KnowledgeArticle } from "@/lib/types/entities";
 import { getAllAnnouncements } from "@/services/announcements";
 import { getAllArticles, getArticleBySlug } from "@/services/articles";
 import { getAllCompanies } from "@/services/companies";
 import { getAllExperiences } from "@/services/experiences";
 import { getAllTemplates } from "@/services/templates";
 
-export async function getKnowledgeArticles() {
-  return getAllArticles();
+/**
+ * Student / public pages: published articles only; never throw (home / hub stay up
+ * if Supabase or RLS fails).
+ */
+const STUDENT_ARTICLE_OPTIONS = {
+  throwOnError: false,
+} as const;
+
+export async function getKnowledgeArticles(): Promise<KnowledgeArticle[]> {
+  try {
+    return await getAllArticles(STUDENT_ARTICLE_OPTIONS);
+  } catch (error) {
+    console.error("[content] getKnowledgeArticles:", error);
+    return [];
+  }
 }
 
 export async function getKnowledgeArticleBySlug(slug: string) {
-  return getArticleBySlug(slug);
+  try {
+    return await getArticleBySlug(slug, STUDENT_ARTICLE_OPTIONS);
+  } catch (error) {
+    console.error("[content] getKnowledgeArticleBySlug:", slug, error);
+    return null;
+  }
 }
 
 export async function getCompanies() {
@@ -21,7 +40,7 @@ export async function getTemplates() {
 }
 
 export async function getAnnouncements() {
-  return getAllAnnouncements({ publishedOnly: true });
+  return getAllAnnouncements();
 }
 
 export async function getExperiences() {

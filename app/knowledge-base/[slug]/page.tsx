@@ -1,22 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { KnowledgeHubHero } from "@/components/knowledge/knowledge-hub-hero";
-import { getKnowledgeArticleBySlug, getKnowledgeArticles } from "@/lib/services/content";
+import {
+  getKnowledgeArticleBySlug,
+  getKnowledgeArticles,
+} from "@/lib/services/content";
 import { getAllCategories } from "@/services/categories";
+
+/** Load article HTML per request so admin edits appear without redeploying. */
+export const dynamic = "force-dynamic";
 
 type KnowledgeArticleDetailPageProps = {
   params: Promise<{
     slug: string;
   }>;
 };
-
-export function generateStaticParams() {
-  return getKnowledgeArticles().then((knowledgeArticles) =>
-    knowledgeArticles.map((article) => ({
-      slug: article.slug,
-    })),
-  );
-}
 
 export default async function KnowledgeArticleDetailPage({
   params,

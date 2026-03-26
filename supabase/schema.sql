@@ -21,13 +21,11 @@ create table if not exists public.knowledge_articles (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
   title text not null,
-  category_id text not null,
-  category_name text not null,
+  category_id uuid references public.categories (id),
+  author_id uuid references public.profiles (id),
   summary text not null,
   content text not null,
-  updated_at date not null,
-  read_time text not null,
-  published boolean not null default true,
+  updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 

@@ -10,11 +10,14 @@ const allCategories = { id: "all", name: "All Articles", description: "" };
 type KnowledgeBaseClientPageProps = {
   articles: KnowledgeArticle[];
   categories: Category[];
+  /** Set when the server could not load articles from Supabase. */
+  loadError?: string | null;
 };
 
 export function KnowledgeBaseClientPage({
   articles,
   categories,
+  loadError,
 }: KnowledgeBaseClientPageProps) {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
@@ -46,6 +49,15 @@ export function KnowledgeBaseClientPage({
 
       <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
         <div className="page-shell">
+          {loadError ? (
+            <div
+              role="alert"
+              className="mb-8 rounded-2xl border border-red-200/90 bg-red-50 px-4 py-3 text-sm text-red-900"
+            >
+              {loadError}
+            </div>
+          ) : null}
+
           <div className="grid gap-8 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-10">
             {/* Sidebar — control panel */}
             <aside className="h-fit space-y-6 xl:sticky xl:top-24">
@@ -134,10 +146,18 @@ export function KnowledgeBaseClientPage({
               {filteredArticles.length === 0 ? (
                 <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-8 py-14 text-center">
                   <p className="text-lg font-extrabold text-slate-900">
-                    No articles match
+                    {loadError ?
+                      "Articles unavailable"
+                    : articles.length === 0 ?
+                      "No published articles yet"
+                    : "No articles match"}
                   </p>
                   <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600">
-                    Try different keywords or switch to another topic filter.
+                    {loadError ?
+                      "Check your connection or try again later."
+                    : articles.length === 0 ?
+                      "When the Training Unit publishes guidance, it will appear here."
+                    : "Try different keywords or switch to another topic filter."}
                   </p>
                 </div>
               ) : (

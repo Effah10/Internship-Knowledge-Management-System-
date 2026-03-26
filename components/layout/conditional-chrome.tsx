@@ -11,8 +11,9 @@ type ConditionalChromeProps = {
 export function ConditionalChrome({ children }: ConditionalChromeProps) {
   const pathname = usePathname();
   const isAuthPage = pathname === "/login" || pathname === "/signup";
+  const isAdminArea = pathname.startsWith("/admin");
 
-  if (isAuthPage) {
+  if (isAuthPage || isAdminArea) {
     return <>{children}</>;
   }
 
