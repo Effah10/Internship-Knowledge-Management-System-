@@ -7,6 +7,7 @@ import type { ResourceTemplate } from "@/lib/types/entities";
 import {
   createTemplateAction,
   deleteTemplateAction,
+  uploadTemplateFileAction,
   updateTemplateAction,
 } from "./actions";
 
@@ -26,7 +27,7 @@ const emptyForm: FormState = {
   title: "",
   description: "",
   fileUrl: "",
-  fileType: "pdf",
+  fileType: "",
 };
 
 function templateToForm(template: ResourceTemplate): FormState {
@@ -54,6 +55,8 @@ export function AdminTemplatesClient({
     | null
   >(null);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadedStoragePath, setUploadedStoragePath] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -64,17 +67,23 @@ export function AdminTemplatesClient({
   const closeModal = useCallback(() => {
     setModal(null);
     setFormError(null);
+    setSelectedFile(null);
+    setUploadedStoragePath(null);
   }, []);
 
   const openCreate = useCallback(() => {
     setForm(emptyForm);
     setFormError(null);
+    setSelectedFile(null);
+    setUploadedStoragePath(null);
     setModal({ mode: "create" });
   }, []);
 
   const openEdit = useCallback((template: ResourceTemplate) => {
     setForm(templateToForm(template));
     setFormError(null);
+    setSelectedFile(null);
+    setUploadedStoragePath(null);
     setModal({ mode: "edit", templateId: template.id });
   }, []);
 
@@ -85,10 +94,13 @@ export function AdminTemplatesClient({
   const validateForm = useCallback(() => {
     if (!form.title.trim()) return "Title is required.";
     if (!form.description.trim()) return "Description is required.";
-    if (!form.fileUrl.trim()) return "File URL is required.";
-    if (!form.fileType.trim()) return "File type is required.";
+    if (modal?.mode === "create" && !selectedFile) {
+      return "Please select a file to upload.";
+    }
+    if (!selectedFile && !form.fileUrl.trim()) return "Upload a file or enter a file URL.";
+    if (!selectedFile && !form.fileType.trim()) return "File type is required.";
     return null;
-  }, [form]);
+  }, [form, modal?.mode, selectedFile]);
 
   const submitForm = useCallback(() => {
     const err = validateForm();
@@ -97,14 +109,42 @@ export function AdminTemplatesClient({
       return;
     }
 
-    const input = {
-      title: form.title.trim(),
-      description: form.description.trim(),
-      fileUrl: form.fileUrl.trim(),
-      fileType: form.fileType.trim(),
-    };
-
     startTransition(async () => {
+      let resolvedFileUrl = form.fileUrl.trim();
+      let resolvedFileType = form.fileType.trim();
+
+      if (selectedFile) {
+        const payload = new FormData();
+        payload.append("file", selectedFile);
+        const uploadResult = await uploadTemplateFileAction(payload);
+        if (!uploadResult.ok || !uploadResult.data) {
+          const message = uploadResult.message ?? "File upload failed.";
+          setFormError(message);
+          setBanner({ type: "error", message });
+          return;
+        }
+        resolvedFileUrl = uploadResult.data.storagePath;
+        resolvedFileType = uploadResult.data.fileType;
+        setUploadedStoragePath(uploadResult.data.storagePath);
+      } else {
+        setUploadedStoragePath(null);
+      }
+
+      const input = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        fileUrl: resolvedFileUrl,
+        fileType: resolvedFileType,
+      };
+
+      if (process.env.NODE_ENV === "development") {
+        console.log("[admin-templates-debug] final template payload", {
+          mode: modal?.mode,
+          hasSelectedFile: Boolean(selectedFile),
+          payload: input,
+        });
+      }
+
       if (modal?.mode === "create") {
         const result = await createTemplateAction(input);
         if (!result.ok) {
@@ -278,8 +318,8 @@ export function AdminTemplatesClient({
           title={modal.mode === "create" ? "New template" : "Edit template"}
           description={
             modal.mode === "create"
-              ? "Add a template metadata record."
-              : "Update template metadata."
+              ? "Upload a file and add template metadata."
+              : "Upload a replacement file or keep the existing one."
           }
           onClose={closeModal}
         >
@@ -316,12 +356,35 @@ export function AdminTemplatesClient({
             </label>
 
             <label className="block space-y-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                Upload File
+              </span>
+              <input
+                type="file"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none ring-portal-green/20 focus:ring-2 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+              />
+              <p className="text-xs text-slate-500">
+                {selectedFile
+                  ? `Selected: ${selectedFile.name}`
+                  : modal.mode === "edit"
+                    ? "No new file selected; current file URL/path will be kept."
+                    : "Select a file to upload to Supabase Storage (required for create)."}
+              </p>
+              {uploadedStoragePath ? (
+                <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-900">
+                  Uploaded successfully: {uploadedStoragePath}
+                </p>
+              ) : null}
+            </label>
+
+            <label className="block space-y-1.5">
               <span className="text-xs font-bold uppercase tracking-wide text-slate-500">File URL</span>
               <input
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-portal-green/20 focus:ring-2"
                 value={form.fileUrl}
                 onChange={(e) => setForm((p) => ({ ...p, fileUrl: e.target.value }))}
-                placeholder="https://..."
+                placeholder="Auto-filled after upload, or enter a manual URL/path"
               />
             </label>
 

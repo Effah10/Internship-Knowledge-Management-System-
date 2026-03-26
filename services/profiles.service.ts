@@ -1,4 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Profile, UserRole } from "@/lib/types/entities";
 
 type ProfileRow = {
@@ -30,6 +31,13 @@ export type ProfilesListResult = {
   error: string | null;
 };
 
+export type CreateUserAdminInput = {
+  fullName: string;
+  email: string;
+  password: string;
+  role: UserRole;
+};
+
 const IS_DEV = process.env.NODE_ENV === "development";
 
 function toError(error: unknown, fallbackMessage: string) {
@@ -49,6 +57,9 @@ function normalizeProfileError(error: unknown): Error {
   const message = toError(error, "Profile operation failed.").message.toLowerCase();
   if (message.includes("row-level security") || message.includes("permission denied")) {
     return new Error("Permission denied by row-level security for profiles.");
+  }
+  if (message.includes("already been registered") || message.includes("already registered")) {
+    return new Error("A user with this email already exists.");
   }
   return toError(error, "Profile operation failed.");
 }
@@ -103,6 +114,18 @@ function validateWriteInput(input: ProfileWriteInput): string | null {
   }
   if (!input.email.trim()) {
     return "Email is required.";
+  }
+  return null;
+}
+
+function validateCreateUserInput(input: CreateUserAdminInput): string | null {
+  if (!input.fullName.trim()) return "Full name is required.";
+  if (!input.email.trim()) return "Email is required.";
+  if (!input.password || input.password.length < 6) {
+    return "Password must be at least 6 characters.";
+  }
+  if (input.role !== "student" && input.role !== "admin") {
+    return "Role must be student or admin.";
   }
   return null;
 }
@@ -187,6 +210,84 @@ export async function updateProfileForAdmin(
     const normalizedError = normalizeProfileError(error);
     logProfilesError("Update failed", error);
     console.error("[profiles.service] Update failed:", normalizedError);
+    return { data: null, error: normalizedError };
+  }
+}
+
+export async function createUserForAdmin(
+  input: CreateUserAdminInput,
+): Promise<MutationResult> {
+  const invalid = validateCreateUserInput(input);
+  if (invalid) return { data: null, error: new Error(invalid) };
+
+  const supabaseAdmin = createSupabaseAdminClient();
+  if (!supabaseAdmin) {
+    return {
+      data: null,
+      error: new Error(
+        "Supabase service role is not configured. Add SUPABASE_SERVICE_ROLE_KEY.",
+      ),
+    };
+  }
+
+  const fullName = input.fullName.trim();
+  const email = input.email.trim().toLowerCase();
+
+  try {
+    logProfilesDebug("create user payload", {
+      fullName,
+      email,
+      role: input.role,
+      hasPassword: Boolean(input.password),
+    });
+
+    const { data: createData, error: createError } =
+      await supabaseAdmin.auth.admin.createUser({
+        email,
+        password: input.password,
+        email_confirm: true,
+        user_metadata: { full_name: fullName },
+      });
+
+    if (IS_DEV) {
+      logProfilesDebug("create auth user raw response", {
+        userId: createData.user?.id ?? null,
+        error: createError,
+      });
+    }
+
+    if (createError || !createData.user?.id) {
+      throw createError ?? new Error("Could not create auth user.");
+    }
+
+    const profilePayload = {
+      id: createData.user.id,
+      full_name: fullName || null,
+      email,
+      role: input.role,
+    };
+
+    const { data: profileData, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .upsert(profilePayload, { onConflict: "id" })
+      .select("id, full_name, email, role, created_at")
+      .single();
+
+    logProfilesDebug("create profile upsert raw response", {
+      userId: createData.user.id,
+      data: profileData,
+      error: profileError,
+    });
+
+    if (profileError || !profileData) {
+      await supabaseAdmin.auth.admin.deleteUser(createData.user.id);
+      throw profileError ?? new Error("Could not create profile row.");
+    }
+
+    return { data: mapProfile(profileData as ProfileRow), error: null };
+  } catch (error) {
+    const normalizedError = normalizeProfileError(error);
+    logProfilesError("Create user failed", error);
     return { data: null, error: normalizedError };
   }
 }

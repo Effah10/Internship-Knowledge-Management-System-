@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { AdminModal } from "@/components/admin/admin-modal";
 import type { Profile, UserRole } from "@/lib/types/entities";
-import { updateProfileAdminAction } from "./actions";
+import {
+  createProfileUserAdminAction,
+  updateProfileAdminAction,
+} from "./actions";
 
 type AdminProfilesClientProps = {
   initialProfiles: Profile[];
@@ -14,12 +17,14 @@ type AdminProfilesClientProps = {
 type FormState = {
   fullName: string;
   email: string;
+  password: string;
   role: UserRole;
 };
 
 const emptyForm: FormState = {
   fullName: "",
   email: "",
+  password: "",
   role: "student",
 };
 
@@ -27,6 +32,7 @@ function profileToForm(profile: Profile): FormState {
   return {
     fullName: profile.fullName ?? "",
     email: profile.email ?? "",
+    password: "",
     role: profile.role,
   };
 }
@@ -41,9 +47,14 @@ export function AdminProfilesClient({
     type: "success" | "error" | "warning";
     message: string;
   } | null>(fetchError ? { type: "error", message: fetchError } : null);
-  const [modal, setModal] = useState<{ profileId: string } | null>(null);
+  const [modal, setModal] = useState<
+    | { mode: "create" }
+    | { mode: "edit"; profileId: string }
+    | null
+  >(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -53,29 +64,55 @@ export function AdminProfilesClient({
   const closeModal = useCallback(() => {
     setModal(null);
     setFormError(null);
+    setShowCreatePassword(false);
+  }, []);
+
+  const openCreate = useCallback(() => {
+    setForm(emptyForm);
+    setFormError(null);
+    setShowCreatePassword(false);
+    setModal({ mode: "create" });
   }, []);
 
   const openEdit = useCallback((profile: Profile) => {
     setForm(profileToForm(profile));
     setFormError(null);
-    setModal({ profileId: profile.id });
+    setModal({ mode: "edit", profileId: profile.id });
   }, []);
 
   const submitForm = useCallback(() => {
-    if (!modal?.profileId) return;
+    if (!modal) return;
+    if (modal.mode === "create" && !form.fullName.trim()) {
+      setFormError("Full name is required.");
+      return;
+    }
     if (!form.email.trim()) {
       setFormError("Email is required.");
       return;
     }
-
-    const input = {
-      fullName: form.fullName.trim(),
-      email: form.email.trim(),
-      role: form.role,
-    };
+    if (modal.mode === "create" && !form.password.trim()) {
+      setFormError("Password is required.");
+      return;
+    }
+    if (modal.mode === "create" && form.password.trim().length < 6) {
+      setFormError("Password must be at least 6 characters.");
+      return;
+    }
 
     startTransition(async () => {
-      const result = await updateProfileAdminAction(modal.profileId, input);
+      const result =
+        modal.mode === "create"
+          ? await createProfileUserAdminAction({
+              fullName: form.fullName.trim(),
+              email: form.email.trim(),
+              password: form.password.trim(),
+              role: form.role,
+            })
+          : await updateProfileAdminAction(modal.profileId, {
+              fullName: form.fullName.trim(),
+              email: form.email.trim(),
+              role: form.role,
+            });
       if (!result.ok) {
         setFormError(result.message);
         setBanner({ type: "error", message: result.message });
@@ -88,7 +125,11 @@ export function AdminProfilesClient({
       setBanner(
         result.warning
           ? { type: "warning", message: result.warning }
-          : { type: "success", message: "Profile updated." },
+          : {
+              type: "success",
+              message:
+                modal.mode === "create" ? "User created." : "Profile updated.",
+            },
       );
       closeModal();
       router.refresh();
@@ -121,7 +162,8 @@ export function AdminProfilesClient({
         </div>
       ) : null}
 
-      <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
           Accounts
         </p>
@@ -129,8 +171,16 @@ export function AdminProfilesClient({
           Profiles
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-slate-600">
-          View and update profile name, email, and role.
+          View, create, and update profile name, email, and role.
         </p>
+        </div>
+        <button
+          type="button"
+          onClick={openCreate}
+          className="inline-flex items-center justify-center rounded-xl bg-portal-green px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003d22]"
+        >
+          Add user
+        </button>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_40px_rgba(0,77,38,0.06)]">
@@ -187,8 +237,12 @@ export function AdminProfilesClient({
 
       {modal ? (
         <AdminModal
-          title="Edit profile"
-          description="Update profile fields in the live database."
+          title={modal.mode === "create" ? "Add user" : "Edit profile"}
+          description={
+            modal.mode === "create"
+              ? "Create a new auth user and profile row in the live database."
+              : "Update profile fields in the live database."
+          }
           onClose={closeModal}
         >
           <form
@@ -214,6 +268,29 @@ export function AdminProfilesClient({
                 onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
               />
             </label>
+
+            {modal.mode === "create" ? (
+              <label className="relative block space-y-1.5">
+                <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Password
+                </span>
+                <input
+                  type={showCreatePassword ? "text" : "password"}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-16 text-sm outline-none ring-portal-green/20 focus:ring-2"
+                  value={form.password}
+                  onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCreatePassword((v) => !v)}
+                  disabled={isPending}
+                  className="absolute right-2 top-[2.2rem] rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-60"
+                  aria-label={showCreatePassword ? "Hide password" : "Show password"}
+                >
+                  {showCreatePassword ? "Hide" : "Show"}
+                </button>
+              </label>
+            ) : null}
 
             <label className="block space-y-1.5">
               <span className="text-xs font-bold uppercase tracking-wide text-slate-500">

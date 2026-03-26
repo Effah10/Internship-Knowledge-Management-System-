@@ -6,6 +6,7 @@ export {
   getAllTemplates,
   getTemplateById,
   listTemplatesForAdmin,
+  uploadTemplateFileForAdmin,
   updateTemplate,
 } from "./templates.service";
 
@@ -28,7 +29,7 @@ export async function uploadTemplateFile(
     };
   }
 
-  const bucket = options?.bucket ?? "templates";
+  const bucket = options?.bucket ?? "resources";
   const fileName = `${Date.now()}-${file.name.replace(/\s+/g, "-")}`;
   const storagePath = options?.pathPrefix
     ? `${options.pathPrefix}/${fileName}`

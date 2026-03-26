@@ -1,4 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { ResourceTemplate } from "@/lib/types/entities";
 
 type TemplateRow = {
@@ -25,6 +26,15 @@ type DeleteResult = {
   error: Error | null;
 };
 
+export type TemplateUploadResult = {
+  data: {
+    storagePath: string;
+    publicUrl: string;
+    fileType: string;
+  } | null;
+  error: Error | null;
+};
+
 export type TemplateWriteInput = {
   title: string;
   description: string;
@@ -39,6 +49,7 @@ export type TemplatesListResult = {
 };
 
 const IS_DEV = process.env.NODE_ENV === "development";
+const TEMPLATE_STORAGE_BUCKET = "resources";
 
 function toError(error: unknown, fallbackMessage: string) {
   return error instanceof Error ? error : new Error(fallbackMessage);
@@ -46,6 +57,58 @@ function toError(error: unknown, fallbackMessage: string) {
 
 function getSafeHref(fileUrl: string | null) {
   return fileUrl && fileUrl.trim().length > 0 ? fileUrl : "#";
+}
+
+function getPublicUrlFromStoragePath(path: string) {
+  const supabase = createSupabaseAdminClient();
+  if (!supabase) return null;
+  const { data } = supabase.storage.from(TEMPLATE_STORAGE_BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+function toTemplateHref(storedFileUrl: string | null) {
+  const safe = getSafeHref(storedFileUrl);
+  if (safe === "#") return safe;
+  if (/^https?:\/\//i.test(safe)) return safe;
+
+  const publicUrl = getPublicUrlFromStoragePath(safe);
+  return publicUrl ?? safe;
+}
+
+function getExtension(fileName: string) {
+  const index = fileName.lastIndexOf(".");
+  if (index === -1 || index === fileName.length - 1) return "";
+  return fileName.slice(index + 1).toLowerCase();
+}
+
+function getStoragePathFromFileUrl(fileUrl: string | null | undefined) {
+  if (!fileUrl) return null;
+  const value = fileUrl.trim();
+  if (!value) return null;
+
+  if (!/^https?:\/\//i.test(value)) {
+    return value;
+  }
+
+  try {
+    const url = new URL(value);
+    const directPublicPrefix = `/storage/v1/object/public/${TEMPLATE_STORAGE_BUCKET}/`;
+    const directSignedPrefix = `/storage/v1/object/sign/${TEMPLATE_STORAGE_BUCKET}/`;
+
+    if (url.pathname.includes(directPublicPrefix)) {
+      const [, path] = url.pathname.split(directPublicPrefix);
+      return path ? decodeURIComponent(path) : null;
+    }
+
+    if (url.pathname.includes(directSignedPrefix)) {
+      const [, path] = url.pathname.split(directSignedPrefix);
+      return path ? decodeURIComponent(path) : null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
 }
 
 function getActionLabel(fileUrl: string | null, fileType: string | null) {
@@ -65,7 +128,7 @@ function getActionLabel(fileUrl: string | null, fileType: string | null) {
 
 function mapTemplate(row: TemplateRow): ResourceTemplate {
   const type = row.file_type ?? "FILE";
-  const href = getSafeHref(row.file_url ?? null);
+  const href = toTemplateHref(row.file_url ?? null);
   const actionLabel = getActionLabel(row.file_url ?? null, type);
 
   return {
@@ -286,6 +349,88 @@ export async function createTemplate(
   }
 }
 
+export async function uploadTemplateFileForAdmin(file: File): Promise<TemplateUploadResult> {
+  if (!file) {
+    return { data: null, error: new Error("Please choose a file to upload.") };
+  }
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    if (IS_DEV) {
+      console.log("[admin-templates-debug] storage upload blocked", {
+        hasSupabaseUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
+        hasServiceRoleKey: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+      });
+    }
+    return {
+      data: null,
+      error: new Error(
+        "Supabase service role is not configured. File upload is unavailable.",
+      ),
+    };
+  }
+
+  const rawName = (file.name || "template-file").replace(/[^\w.\-]+/g, "-");
+  const fileName = rawName.length > 0 ? rawName : "template-file";
+  const storagePath = `templates/${Date.now()}-${fileName}`;
+
+  try {
+    if (IS_DEV) {
+      console.log("[admin-templates-debug] storage upload request", {
+        bucket: TEMPLATE_STORAGE_BUCKET,
+        storagePath,
+        fileName: file.name,
+        fileType: file.type || null,
+        fileSize: file.size,
+      });
+    }
+
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const { data, error } = await admin.storage
+      .from(TEMPLATE_STORAGE_BUCKET)
+      .upload(storagePath, fileBytes, {
+        upsert: true,
+        contentType: file.type || undefined,
+      });
+
+    if (IS_DEV) {
+      console.log("[admin-templates-debug] storage upload raw response", {
+        bucket: TEMPLATE_STORAGE_BUCKET,
+        storagePath,
+        data,
+        error,
+      });
+    }
+
+    if (error || !data?.path) {
+      throw error ?? new Error("Upload did not return a storage path.");
+    }
+
+    const { data: publicData } = admin.storage
+      .from(TEMPLATE_STORAGE_BUCKET)
+      .getPublicUrl(data.path);
+
+    const inferredType = file.type || getExtension(file.name) || "file";
+
+    return {
+      data: {
+        storagePath: data.path,
+        publicUrl: publicData.publicUrl,
+        fileType: inferredType,
+      },
+      error: null,
+    };
+  } catch (error) {
+    const normalizedError = toError(error, "Template file upload failed.");
+    console.error("[templates.service] Storage upload failed:", {
+      bucket: TEMPLATE_STORAGE_BUCKET,
+      storagePath,
+      error: normalizedError,
+    });
+    return { data: null, error: normalizedError };
+  }
+}
+
 export async function updateTemplate(
   id: string,
   payload: TemplateWriteInput,
@@ -352,6 +497,16 @@ export async function deleteTemplate(id: string): Promise<DeleteResult> {
       console.log("[admin-templates-debug] delete id", { id });
     }
 
+    const { data: existingTemplate, error: existingTemplateError } = await supabase
+      .from("templates")
+      .select("id, file_url")
+      .eq("id", id)
+      .single();
+
+    if (existingTemplateError) {
+      throw existingTemplateError;
+    }
+
     const { data, error } = await supabase
       .from("templates")
       .delete()
@@ -368,6 +523,26 @@ export async function deleteTemplate(id: string): Promise<DeleteResult> {
 
     if (!data?.length) {
       throw new Error("No template row was deleted.");
+    }
+
+    const storagePath = getStoragePathFromFileUrl(
+      (existingTemplate as { file_url?: string | null })?.file_url,
+    );
+    if (storagePath) {
+      const admin = createSupabaseAdminClient();
+      if (admin) {
+        const { data: removeData, error: removeError } = await admin.storage
+          .from(TEMPLATE_STORAGE_BUCKET)
+          .remove([storagePath]);
+        if (IS_DEV) {
+          console.log("[admin-templates-debug] storage remove response", {
+            id,
+            storagePath,
+            data: removeData,
+            error: removeError,
+          });
+        }
+      }
     }
 
     return {
