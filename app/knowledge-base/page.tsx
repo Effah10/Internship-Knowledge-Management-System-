@@ -19,7 +19,12 @@ export default async function KnowledgeBasePage() {
       getAllCategories(),
     ]);
   } catch (error) {
-    console.error("[knowledge-base.page] Failed to load knowledge articles:", error);
+    if (process.env.NODE_ENV === "development") {
+      console.warn(
+        "[knowledge-base.page] Failed to load knowledge articles (handled):",
+        error,
+      );
+    }
     loadError =
       error instanceof Error ?
         error.message

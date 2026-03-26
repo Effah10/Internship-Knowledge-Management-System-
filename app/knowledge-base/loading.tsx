@@ -4,9 +4,9 @@ export default function LoadingKnowledgeBasePage() {
   return (
     <div className="space-y-0">
       <KnowledgeHubHero
-        eyebrow="Knowledge Hub"
-        title="Guidance, policies, and answers in one library"
-        description="Loading the latest articles from the Training Unit knowledge base."
+        eyebrow="UMaT-Hub"
+        title="Loading Knowledge Hub..."
+        description="Preparing the latest internship guidance and resources."
       />
 
       <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">

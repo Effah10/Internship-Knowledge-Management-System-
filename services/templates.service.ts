@@ -52,7 +52,18 @@ const IS_DEV = process.env.NODE_ENV === "development";
 const TEMPLATE_STORAGE_BUCKET = "resources";
 
 function toError(error: unknown, fallbackMessage: string) {
-  return error instanceof Error ? error : new Error(fallbackMessage);
+  if (error instanceof Error) {
+    return error;
+  }
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof (error as { message: unknown }).message === "string"
+  ) {
+    return new Error((error as { message: string }).message);
+  }
+  return new Error(fallbackMessage);
 }
 
 function getSafeHref(fileUrl: string | null) {
@@ -60,10 +71,11 @@ function getSafeHref(fileUrl: string | null) {
 }
 
 function getPublicUrlFromStoragePath(path: string) {
-  const supabase = createSupabaseAdminClient();
-  if (!supabase) return null;
-  const { data } = supabase.storage.from(TEMPLATE_STORAGE_BUCKET).getPublicUrl(path);
-  return data.publicUrl;
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!baseUrl) return null;
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  const normalizedPath = path.replace(/^\/+/, "");
+  return `${normalizedBase}/storage/v1/object/public/${TEMPLATE_STORAGE_BUCKET}/${normalizedPath}`;
 }
 
 function toTemplateHref(storedFileUrl: string | null) {
@@ -217,7 +229,9 @@ function sortTemplates(items: ResourceTemplate[]) {
 
 function handleQueryError(error: unknown, options?: QueryOptions): [] {
   const normalizedError = toError(error, "Templates query failed.");
-  console.error("[templates.service] Query failed:", normalizedError);
+  if (IS_DEV) {
+    console.warn("[templates.service] Query failed (handled):", normalizedError);
+  }
 
   if (options?.throwOnError) {
     throw normalizedError;
@@ -282,7 +296,9 @@ export async function getTemplateById(id: string, options?: QueryOptions) {
     return row ? mapTemplate(row) : null;
   } catch (error) {
     const normalizedError = toError(error, "Template lookup failed.");
-    console.error("[templates.service] Lookup failed:", normalizedError);
+    if (IS_DEV) {
+      console.warn("[templates.service] Lookup failed (handled):", normalizedError);
+    }
 
     if (options?.throwOnError) {
       throw normalizedError;

@@ -4,6 +4,8 @@ import { HomeScrollTop } from "@/components/home/home-scroll-top";
 import { PortalHero } from "@/components/home/portal-hero";
 import { getAnnouncements, getKnowledgeArticles, getTemplates } from "@/lib/services/content";
 
+export const dynamic = "force-dynamic";
+
 const exploreCards = [
   {
     step: "01",

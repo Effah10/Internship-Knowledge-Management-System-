@@ -53,6 +53,15 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setEmail("");
+    setPassword("");
+
+    const handlePageShow = () => {
+      setEmail("");
+      setPassword("");
+    };
+    window.addEventListener("pageshow", handlePageShow);
+
     const params = new URLSearchParams(window.location.search);
     setRegisteredBanner(params.get("registered") === "1");
     const authError = params.get("authError");
@@ -73,6 +82,10 @@ export default function LoginPage() {
       messageByReason[authError] ??
         "Access denied. Please contact the Training Unit.",
     );
+
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+    };
   }, []);
 
   useEffect(() => {
@@ -261,6 +274,7 @@ export default function LoginPage() {
               onSubmit={handleSubmit}
               noValidate
               aria-busy={isSubmitting}
+              autoComplete="off"
             >
               {registeredBanner ? (
                 <div
@@ -303,7 +317,7 @@ export default function LoginPage() {
                     id="login-email"
                     name="email"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="off"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@umat.edu.gh"
@@ -326,7 +340,7 @@ export default function LoginPage() {
                     id="login-password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"

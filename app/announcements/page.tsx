@@ -2,6 +2,8 @@ import { AnnouncementsClientPage } from "@/app/announcements/announcements-clien
 import type { Announcement } from "@/lib/types/entities";
 import { getAllAnnouncements } from "@/services/announcements.service";
 
+export const dynamic = "force-dynamic";
+
 export default async function AnnouncementsPage() {
   let announcements: Announcement[] = [];
   let loadError = false;

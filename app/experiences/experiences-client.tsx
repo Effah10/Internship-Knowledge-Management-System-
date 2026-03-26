@@ -8,6 +8,7 @@ const allCompanies = "All companies";
 
 type ExperiencesClientPageProps = {
   experiences: Experience[];
+  loadError?: boolean;
 };
 
 function initials(name: string) {
@@ -17,7 +18,10 @@ function initials(name: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export function ExperiencesClientPage({ experiences }: ExperiencesClientPageProps) {
+export function ExperiencesClientPage({
+  experiences,
+  loadError = false,
+}: ExperiencesClientPageProps) {
   const [query, setQuery] = useState("");
   const [companyFilter, setCompanyFilter] = useState(allCompanies);
 
@@ -38,7 +42,8 @@ export function ExperiencesClientPage({ experiences }: ExperiencesClientPageProp
         e.role.toLowerCase().includes(q) ||
         e.lessonsLearnt.toLowerCase().includes(q) ||
         e.challengesFaced.toLowerCase().includes(q) ||
-        e.advice.toLowerCase().includes(q);
+        e.advice.toLowerCase().includes(q) ||
+        (e.status ?? "").toLowerCase().includes(q);
       return companyOk && qOk;
     });
   }, [experiences, query, companyFilter]);
@@ -46,14 +51,23 @@ export function ExperiencesClientPage({ experiences }: ExperiencesClientPageProp
   return (
     <div className="space-y-0">
       <PortalPageHero
-        eyebrow="Past student experiences"
-        title="What earlier cohorts learnt in the field"
-        description="Read real lessons, challenges, and advice from previous placements—search by name, company, or keyword to find stories that match your path."
+        eyebrow="Peer Insights"
+        title="Past Student Experiences"
+        description="Learn from real internship journeys. Explore experiences shared by previous students, including lessons learnt, challenges faced, and practical advice to guide your own path."
         watermark="EX"
       />
 
       <div className="relative z-10 bg-[#f8fafc] pb-16 pt-8 sm:pb-20">
         <div className="page-shell">
+          {loadError ? (
+            <div
+              role="alert"
+              className="mb-8 rounded-2xl border border-red-200/90 bg-red-50 px-4 py-3 text-sm text-red-900"
+            >
+              Experiences are unavailable right now. Please try again later.
+            </div>
+          ) : null}
+
           <div className="grid gap-8 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-10">
             <aside className="h-fit space-y-6 xl:sticky xl:top-24">
               <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_12px_40px_rgba(0,77,38,0.06)] sm:p-7">
@@ -71,13 +85,43 @@ export function ExperiencesClientPage({ experiences }: ExperiencesClientPageProp
                   <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                     Search
                   </span>
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Student, role, lesson, challenge…"
-                    className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-green/40 focus:bg-white focus:ring-2 focus:ring-portal-green/15"
-                  />
+                  <div className="relative">
+                    <svg
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden
+                    >
+                      <path
+                        d="m21 21-4.35-4.35m1.85-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setQuery("");
+                        }
+                      }}
+                      placeholder="Search student, company, role, lessons, status..."
+                      className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] py-3 pl-10 pr-16 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-green/40 focus:bg-white focus:ring-2 focus:ring-portal-green/15"
+                    />
+                    {query ? (
+                      <button
+                        type="button"
+                        onClick={() => setQuery("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-800"
+                      >
+                        Clear
+                      </button>
+                    ) : null}
+                  </div>
                 </label>
 
                 <label className="mt-5 block">
@@ -145,19 +189,16 @@ export function ExperiencesClientPage({ experiences }: ExperiencesClientPageProp
                   <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
                     Experience library
                   </p>
-                  <h2 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                    Voices from placement
-                  </h2>
                 </div>
                 <p className="text-sm text-slate-500">
-                  {experiences.length} total · {filtered.length} shown
+                  Showing {filtered.length} of {experiences.length} results
                 </p>
               </div>
 
               {filtered.length === 0 ? (
                 <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-8 py-14 text-center">
                   <p className="text-lg font-extrabold text-slate-900">
-                    No experiences match
+                    No matching results found
                   </p>
                   <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600">
                     Try a different keyword or set company to “All companies”.
@@ -193,7 +234,7 @@ export function ExperiencesClientPage({ experiences }: ExperiencesClientPageProp
                             </div>
                           </div>
                           <span className="shrink-0 self-start rounded-full bg-[#e8e8ea] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 sm:self-center">
-                            Peer insight
+                            {experience.status ?? "draft"}
                           </span>
                         </div>
 

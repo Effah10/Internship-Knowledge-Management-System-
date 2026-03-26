@@ -17,14 +17,14 @@ function logCategoriesError(context: string, error: unknown) {
       details?: string;
       hint?: string;
     };
-    console.error(`[categories] ${context}`, {
+    console.warn(`[categories] ${context} (handled)`, {
       message: e.message,
       code: e.code,
       details: e.details,
       hint: e.hint,
     });
   } else {
-    console.error(`[categories] ${context}`, error);
+    console.warn(`[categories] ${context} (handled)`, error);
   }
 }
 
@@ -79,7 +79,6 @@ type CategoryDeleteResult = {
 };
 
 export type CategoryWriteInput = {
-  id: string;
   name: string;
   description: string;
 };
@@ -106,8 +105,14 @@ function normalizeCategoryError(error: unknown): Error {
   if (msg.includes("duplicate key") || msg.includes("already exists")) {
     return new Error("A category with this id already exists.");
   }
-  if (msg.includes("violates foreign key") || msg.includes("still referenced")) {
-    return new Error("Cannot delete category because articles still reference it.");
+  if (
+    msg.includes("violates foreign key") ||
+    msg.includes("still referenced") ||
+    msg.includes("23503")
+  ) {
+    return new Error(
+      "This category cannot be deleted because it is used by existing articles.",
+    );
   }
   return e;
 }
@@ -127,7 +132,6 @@ function mapCategory(row: {
 }
 
 function validateWriteInput(input: CategoryWriteInput): string | null {
-  if (!input.id.trim()) return "Category id is required.";
   if (!input.name.trim()) return "Category name is required.";
   if (!input.description.trim()) return "Category description is required.";
   return null;
@@ -179,7 +183,6 @@ export async function createCategory(
     }
 
     const payload = {
-      id: input.id.trim(),
       name: input.name.trim(),
       description: input.description.trim(),
     };
@@ -220,7 +223,7 @@ export async function createCategory(
 
 export async function updateCategory(
   categoryId: string,
-  input: Omit<CategoryWriteInput, "id">,
+  input: CategoryWriteInput,
 ): Promise<CategoryMutationResult> {
   if (!categoryId.trim()) return { data: null, error: new Error("Category id is required.") };
   if (!input.name.trim()) return { data: null, error: new Error("Category name is required.") };

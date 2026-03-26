@@ -189,12 +189,50 @@ function estimateReadTime(content: string) {
   return `${minutes} min read`;
 }
 
-function mapKnowledgeArticle(row: KnowledgeArticleRow): KnowledgeArticle {
+async function getCategoryNamesById(categoryIds: string[]) {
+  const uniqueIds = [...new Set(categoryIds.filter(Boolean))];
+  if (uniqueIds.length === 0) {
+    return new Map<string, string>();
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return new Map<string, string>();
+  }
+
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, name")
+    .in("id", uniqueIds);
+
+  if (error) {
+    if (IS_DEV) {
+      console.error("[knowledge-articles.service] category name lookup failed", error);
+    }
+    return new Map<string, string>();
+  }
+
+  const map = new Map<string, string>();
+  for (const row of data ?? []) {
+    const item = row as { id: string; name: string | null };
+    if (item.id && item.name) {
+      map.set(item.id, item.name);
+    }
+  }
+
+  return map;
+}
+
+function mapKnowledgeArticle(
+  row: KnowledgeArticleRow,
+  categoryNamesById?: Map<string, string>,
+): KnowledgeArticle {
   const title = row.title ?? row.name ?? "Untitled Article";
   const summary = row.summary ?? row.description ?? row.content ?? "";
   const content = row.content ?? row.description ?? row.summary ?? "";
   const categoryId = row.category_id ?? "";
-  const categoryName = "Uncategorized";
+  const categoryName =
+    (categoryId ? categoryNamesById?.get(categoryId) : null) ?? "Uncategorized";
   const date = row.updated_at ?? row.created_at ?? new Date().toISOString();
 
   return {
@@ -326,7 +364,12 @@ export async function getAllKnowledgeArticles(options?: QueryOptions) {
       throw error;
     }
 
-    let articles = sortKnowledgeArticles(rows.map(mapKnowledgeArticle));
+    const categoryNamesById = await getCategoryNamesById(
+      rows.map((row) => row.category_id ?? ""),
+    );
+    let articles = sortKnowledgeArticles(
+      rows.map((row) => mapKnowledgeArticle(row, categoryNamesById)),
+    );
 
     return articles;
   } catch (error) {
@@ -356,7 +399,9 @@ export async function getKnowledgeArticleById(
       throw error;
     }
 
-    return row ? mapKnowledgeArticle(row) : null;
+    if (!row) return null;
+    const categoryNamesById = await getCategoryNamesById([row.category_id ?? ""]);
+    return mapKnowledgeArticle(row, categoryNamesById);
   } catch (error) {
     const normalizedError = toError(
       error,
@@ -398,7 +443,8 @@ export async function getKnowledgeArticleBySlug(
       throw error;
     }
 
-    const article = row ? mapKnowledgeArticle(row) : null;
+    const categoryNamesById = await getCategoryNamesById([row?.category_id ?? ""]);
+    const article = row ? mapKnowledgeArticle(row, categoryNamesById) : null;
 
     return article;
   } catch (error) {

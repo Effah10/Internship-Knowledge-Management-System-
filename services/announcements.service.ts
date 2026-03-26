@@ -88,13 +88,14 @@ function handleQueryError(error: unknown, options?: QueryOptions): [] {
 }
 
 function mapAnnouncement(row: AnnouncementRow): Announcement {
+  const important = Boolean(row.is_important);
   return {
     id: row.id,
     title: row.title,
     summary: row.content,
     publishedAt: row.created_at.slice(0, 10),
-    pinned: false,
-    important: Boolean(row.is_important),
+    pinned: important,
+    important,
   };
 }
 

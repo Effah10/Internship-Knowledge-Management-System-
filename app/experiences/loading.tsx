@@ -4,9 +4,9 @@ export default function LoadingExperiencesPage() {
   return (
     <div className="space-y-0">
       <PortalPageHero
-        eyebrow="Past student experiences"
-        title="What earlier cohorts learnt in the field"
-        description="Loading shared experience records from the Training Unit."
+        eyebrow="Peer Insights"
+        title="Loading Past Student Experiences..."
+        description="Preparing real internship journeys and shared lessons."
         watermark="EX"
       />
 

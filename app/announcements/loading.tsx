@@ -4,9 +4,9 @@ export default function LoadingAnnouncementsPage() {
   return (
     <div className="space-y-0">
       <PortalPageHero
-        eyebrow="Announcements"
-        title="Training Unit notices and deadlines"
-        description="Loading the latest notices from the Training Unit."
+        eyebrow="Training Unit"
+        title="Loading Announcements..."
+        description="Preparing official updates, deadlines, and notices."
         watermark="AN"
       />
 

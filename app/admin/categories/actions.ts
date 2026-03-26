@@ -51,7 +51,7 @@ export async function createCategoryAction(input: CategoryWriteInput) {
 
 export async function updateCategoryAction(
   id: string,
-  input: Omit<CategoryWriteInput, "id">,
+  input: CategoryWriteInput,
 ) {
   const { error } = await updateCategory(id, input);
   if (error) {

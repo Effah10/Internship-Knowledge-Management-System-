@@ -4,9 +4,9 @@ export default function LoadingTemplatesPage() {
   return (
     <div className="space-y-0">
       <PortalPageHero
-        eyebrow="Templates & resources"
-        title="Documents and guides for every internship stage"
-        description="Loading templates and guides from the Training Unit library."
+        eyebrow="Resource Library"
+        title="Loading Templates & Resources..."
+        description="Preparing documents, guides, and internship tools."
         watermark="TM"
       />
 

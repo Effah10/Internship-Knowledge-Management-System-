@@ -39,9 +39,9 @@ export function AnnouncementsClientPage({
   return (
     <div className="space-y-0">
       <PortalPageHero
-        eyebrow="Announcements"
-        title="Training Unit notices and deadlines"
-        description="Official reminders, attachment updates, and reporting news from the Training Unit—search below or filter by pinned and important notices."
+        eyebrow="Training Unit"
+        title="Announcements"
+        description="Stay up to date with official Training Unit updates, deadlines, and important notices. Check regularly to ensure you don’t miss key internship requirements or opportunities."
         watermark="AN"
       />
 
@@ -61,13 +61,43 @@ export function AnnouncementsClientPage({
                   <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                     Search
                   </span>
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Title or keywords…"
-                    className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-green/40 focus:bg-white focus:ring-2 focus:ring-portal-green/15"
-                  />
+                  <div className="relative">
+                    <svg
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden
+                    >
+                      <path
+                        d="m21 21-4.35-4.35m1.85-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setQuery("");
+                        }
+                      }}
+                      placeholder="Search title or content..."
+                      className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] py-3 pl-10 pr-16 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-green/40 focus:bg-white focus:ring-2 focus:ring-portal-green/15"
+                    />
+                    {query ? (
+                      <button
+                        type="button"
+                        onClick={() => setQuery("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-800"
+                      >
+                        Clear
+                      </button>
+                    ) : null}
+                  </div>
                 </label>
 
                 <div className="mt-6">
@@ -152,12 +182,9 @@ export function AnnouncementsClientPage({
                   <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
                     Recent notices
                   </p>
-                  <h2 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                    Training Unit updates
-                  </h2>
                 </div>
                 <p className="text-sm text-slate-500">
-                  {announcements.length} published
+                  Showing {filtered.length} of {announcements.length} results
                 </p>
               </div>
 
@@ -173,7 +200,7 @@ export function AnnouncementsClientPage({
                 ) : filtered.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-8 py-14 text-center">
                     <p className="text-lg font-extrabold text-slate-900">
-                      No notices match
+                      No matching results found
                     </p>
                     <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600">
                       Clear search or set filters to “All” to see every notice.

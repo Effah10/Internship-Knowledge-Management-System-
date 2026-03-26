@@ -4,9 +4,9 @@ export default function LoadingCompaniesPage() {
   return (
     <div className="space-y-0">
       <PortalPageHero
-        eyebrow="Company Directory"
-        title="Placements by industry, location, and track record"
-        description="Loading the company directory from the Training Unit."
+        eyebrow="Opportunities"
+        title="Loading Company Directory..."
+        description="Preparing verified organisations and placement insights."
         watermark="CO"
       />
 

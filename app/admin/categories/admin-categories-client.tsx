@@ -16,20 +16,17 @@ type AdminCategoriesClientProps = {
 };
 
 type FormState = {
-  id: string;
   name: string;
   description: string;
 };
 
 const emptyForm: FormState = {
-  id: "",
   name: "",
   description: "",
 };
 
 function categoryToForm(category: Category): FormState {
   return {
-    id: category.id,
     name: category.name,
     description: category.description,
   };
@@ -80,7 +77,6 @@ export function AdminCategoriesClient({
   }, []);
 
   const validateForm = useCallback(() => {
-    if (!form.id.trim()) return "Category id is required.";
     if (!form.name.trim()) return "Category name is required.";
     if (!form.description.trim()) return "Category description is required.";
     return null;
@@ -96,7 +92,6 @@ export function AdminCategoriesClient({
     startTransition(async () => {
       if (modal?.mode === "create") {
         const result = await createCategoryAction({
-          id: form.id.trim(),
           name: form.name.trim(),
           description: form.description.trim(),
         });
@@ -240,7 +235,7 @@ export function AdminCategoriesClient({
                       : "—"}
                   </td>
                   <td className="px-4 py-3 text-right sm:px-5">
-                    <div className="flex flex-wrap justify-end gap-2">
+                    <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => openEdit(category)}
@@ -289,18 +284,6 @@ export function AdminCategoriesClient({
                 {formError}
               </p>
             ) : null}
-
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Category ID
-              </span>
-              <input
-                disabled={modal.mode === "edit"}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-portal-green/20 focus:ring-2 disabled:bg-slate-100"
-                value={form.id}
-                onChange={(e) => setForm((p) => ({ ...p, id: e.target.value }))}
-              />
-            </label>
 
             <label className="block space-y-1.5">
               <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
