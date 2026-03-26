@@ -1,8 +1,10 @@
-import { AdminPageClient } from "@/app/admin/admin-page-client";
-import { loadAdminWorkspaceData } from "@/lib/admin/load-workspace-data";
+import { AdminCompaniesClient } from "@/app/admin/companies/admin-companies-client";
+import { listCompaniesForAdmin } from "@/services/companies";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminCompaniesPage() {
-  const data = await loadAdminWorkspaceData();
+  const { companies, error } = await listCompaniesForAdmin();
 
-  return <AdminPageClient entityOnly="companies" {...data} />;
+  return <AdminCompaniesClient initialCompanies={companies} fetchError={error} />;
 }

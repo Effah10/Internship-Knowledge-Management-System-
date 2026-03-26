@@ -13,6 +13,21 @@ import {
   deleteAnnouncementAction,
   updateAnnouncementAction,
 } from "@/app/admin/announcements/actions";
+import {
+  createCompanyAction,
+  deleteCompanyAction,
+  updateCompanyAction,
+} from "@/app/admin/companies/actions";
+import {
+  createExperienceAction,
+  deleteExperienceAction,
+  updateExperienceAction,
+} from "@/app/admin/experiences/actions";
+import {
+  createTemplateAction,
+  deleteTemplateAction,
+  updateTemplateAction,
+} from "@/app/admin/templates/actions";
 import { AdminEntityForm, AdminFormField } from "@/components/admin/admin-entity-form";
 import { AdminModal } from "@/components/admin/admin-modal";
 import type {
@@ -135,22 +150,9 @@ function IconUsers({ className }: { className?: string }) {
 }
 
 const acceptanceOptions = [
-  "Yes, regularly",
-  "Yes, occasionally",
-  "Limited intake",
-  "Not confirmed",
+  { label: "Yes", value: "true" },
+  { label: "No", value: "false" },
 ];
-
-const resourceCategories = [
-  "CV Template",
-  "Cover Letter Template",
-  "Internship Report Guide",
-  "Request Letter Sample",
-  "Logbook Guide",
-];
-
-const resourceTypes = ["DOCX", "PDF Guide", "XLSX", "Template"];
-const resourceActions = ["Download", "View"];
 
 const baseFormConfigs: Record<
   EntityKey,
@@ -195,14 +197,15 @@ const baseFormConfigs: Record<
       { name: "name", label: "Company Name", type: "text", required: true, placeholder: "Company name" },
       { name: "industry", label: "Industry", type: "text", required: true, placeholder: "Industry" },
       { name: "location", label: "Location", type: "text", required: true, placeholder: "Location" },
+      { name: "contactInfo", label: "Contact Info", type: "text", required: true, placeholder: "Email, phone, or HR contact" },
       {
-        name: "previousInternshipAcceptance",
+        name: "previousAcceptance",
         label: "Previous Internship Acceptance",
         type: "select",
         required: true,
         options: acceptanceOptions.map((option) => ({
-          label: option,
-          value: option,
+          label: option.label,
+          value: option.value,
         })),
       },
       { name: "notes", label: "Notes and Advice", type: "textarea", required: true, placeholder: "Placement notes and advice" },
@@ -211,56 +214,26 @@ const baseFormConfigs: Record<
       name: "",
       industry: "",
       location: "",
-      previousInternshipAcceptance: "",
+      contactInfo: "",
+      previousAcceptance: "false",
       notes: "",
     }),
   },
   templates: {
     singular: "template",
     title: "Templates",
-    description: "Maintain student templates and downloadable resources.",
+    description: "Maintain template metadata stored in Supabase.",
     fields: [
       { name: "title", label: "Title", type: "text", required: true, placeholder: "Resource title" },
-      {
-        name: "category",
-        label: "Category",
-        type: "select",
-        required: true,
-        options: resourceCategories.map((category) => ({
-          label: category,
-          value: category,
-        })),
-      },
-      {
-        name: "type",
-        label: "Type",
-        type: "select",
-        required: true,
-        options: resourceTypes.map((type) => ({
-          label: type,
-          value: type,
-        })),
-      },
-      { name: "href", label: "Resource Path", type: "text", required: true, placeholder: "/resources/file-name.docx" },
-      {
-        name: "actionLabel",
-        label: "Action Label",
-        type: "select",
-        required: true,
-        options: resourceActions.map((action) => ({
-          label: action,
-          value: action,
-        })),
-      },
       { name: "description", label: "Description", type: "textarea", required: true, placeholder: "What this resource is for" },
+      { name: "fileUrl", label: "File URL", type: "text", required: true, placeholder: "https://..." },
+      { name: "fileType", label: "File Type", type: "text", required: true, placeholder: "pdf, docx, xlsx..." },
     ],
     createEmpty: () => ({
       title: "",
-      category: "",
-      type: "",
-      href: "",
-      actionLabel: "",
       description: "",
+      fileUrl: "",
+      fileType: "",
     }),
   },
   announcements: {
@@ -298,19 +271,31 @@ const baseFormConfigs: Record<
     description: "Capture reusable lessons from previous student placements.",
     fields: [
       { name: "studentName", label: "Student Name", type: "text", required: true, placeholder: "Student name" },
-      { name: "company", label: "Internship Company", type: "text", required: true, placeholder: "Company name" },
+      { name: "companyName", label: "Internship Company", type: "text", required: true, placeholder: "Company name" },
       { name: "role", label: "Role or Department", type: "text", required: true, placeholder: "Role or department" },
       { name: "lessonsLearnt", label: "Lessons Learnt", type: "textarea", required: true, placeholder: "Key lessons from the placement" },
-      { name: "challengesFaced", label: "Challenges Faced", type: "textarea", required: true, placeholder: "Main challenges encountered" },
+      { name: "challenges", label: "Challenges", type: "textarea", required: true, placeholder: "Main challenges encountered" },
       { name: "advice", label: "Advice for Future Students", type: "textarea", required: true, placeholder: "Practical advice to pass forward" },
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        required: true,
+        options: [
+          { label: "Draft", value: "draft" },
+          { label: "Published", value: "published" },
+          { label: "Archived", value: "archived" },
+        ],
+      },
     ],
     createEmpty: () => ({
       studentName: "",
-      company: "",
+      companyName: "",
       role: "",
       lessonsLearnt: "",
-      challengesFaced: "",
+      challenges: "",
       advice: "",
+      status: "published",
     }),
   },
 };
@@ -336,6 +321,9 @@ export function AdminPageClient({
   const [isArticleSavePending, startArticleSaveTransition] = useTransition();
   const [isArticleDeletePending, startArticleDeleteTransition] = useTransition();
   const [isAnnouncementPending, startAnnouncementTransition] = useTransition();
+  const [isCompanyPending, startCompanyTransition] = useTransition();
+  const [isTemplatePending, startTemplateTransition] = useTransition();
+  const [isExperiencePending, startExperienceTransition] = useTransition();
   const [articleRecords, setArticleRecords] =
     useState<KnowledgeArticle[]>(initialArticles);
   const [companyRecords, setCompanyRecords] = useState<Company[]>(initialCompanies);
@@ -352,6 +340,15 @@ export function AdminPageClient({
   const [announcementActionError, setAnnouncementActionError] = useState<
     string | null
   >(null);
+  const [companyActionError, setCompanyActionError] = useState<string | null>(
+    null,
+  );
+  const [templateActionError, setTemplateActionError] = useState<string | null>(
+    null,
+  );
+  const [experienceActionError, setExperienceActionError] = useState<
+    string | null
+  >(null);
   const [articleDeleteError, setArticleDeleteError] = useState<string | null>(
     null,
   );
@@ -363,6 +360,18 @@ export function AdminPageClient({
   useEffect(() => {
     setAnnouncementRecords(initialAnnouncements);
   }, [initialAnnouncements]);
+
+  useEffect(() => {
+    setCompanyRecords(initialCompanies);
+  }, [initialCompanies]);
+
+  useEffect(() => {
+    setTemplateRecords(initialTemplates);
+  }, [initialTemplates]);
+
+  useEffect(() => {
+    setExperienceRecords(initialExperiences);
+  }, [initialExperiences]);
 
   const formConfigs = useMemo(
     () => ({
@@ -569,12 +578,18 @@ export function AdminPageClient({
     setFormErrors({});
     setArticleSaveError(null);
     setAnnouncementActionError(null);
+    setCompanyActionError(null);
+    setTemplateActionError(null);
+    setExperienceActionError(null);
     setArticleDeleteError(null);
   }
 
   function openCreate(entity: EntityKey) {
     setArticleSaveError(null);
     setAnnouncementActionError(null);
+    setCompanyActionError(null);
+    setTemplateActionError(null);
+    setExperienceActionError(null);
     setModalState({ entity, mode: "create" });
     setFormValues(formConfigs[entity].createEmpty());
     setFormErrors({});
@@ -589,6 +604,9 @@ export function AdminPageClient({
 
     setArticleSaveError(null);
     setAnnouncementActionError(null);
+    setCompanyActionError(null);
+    setTemplateActionError(null);
+    setExperienceActionError(null);
     setModalState({ entity, mode: "edit", recordId });
     setFormValues(buildFormValues(entity, record));
     setFormErrors({});
@@ -597,6 +615,9 @@ export function AdminPageClient({
   function openDelete(entity: EntityKey, recordId: string) {
     setArticleDeleteError(null);
     setAnnouncementActionError(null);
+    setCompanyActionError(null);
+    setTemplateActionError(null);
+    setExperienceActionError(null);
     setModalState({ entity, mode: "delete", recordId });
     setFormErrors({});
   }
@@ -632,7 +653,11 @@ export function AdminPageClient({
           name: company.name,
           industry: company.industry,
           location: company.location,
-          previousInternshipAcceptance: company.previousInternshipAcceptance,
+          contactInfo: company.contactInfo ?? "",
+          previousAcceptance:
+            company.previousInternshipAcceptance.toLowerCase() === "yes"
+              ? "true"
+              : "false",
           notes: company.notes,
         };
       }
@@ -640,11 +665,9 @@ export function AdminPageClient({
         const template = record as ResourceTemplate;
         return {
           title: template.title,
-          category: template.category,
           description: template.description,
-          type: template.type,
-          href: template.href,
-          actionLabel: template.actionLabel,
+          fileUrl: template.href,
+          fileType: template.type,
         };
       }
       case "announcements": {
@@ -661,11 +684,17 @@ export function AdminPageClient({
         const experience = record as Experience;
         return {
           studentName: experience.studentName,
-          company: experience.company,
+          companyName: experience.company,
           role: experience.role,
           lessonsLearnt: experience.lessonsLearnt,
-          challengesFaced: experience.challengesFaced,
+          challenges: experience.challengesFaced,
           advice: experience.advice,
+          status:
+            (experience.status ?? "").toLowerCase() === "draft" ||
+            (experience.status ?? "").toLowerCase() === "published" ||
+            (experience.status ?? "").toLowerCase() === "archived"
+              ? (experience.status ?? "").toLowerCase()
+              : "published",
         };
       }
     }
@@ -698,6 +727,17 @@ export function AdminPageClient({
     return typeof value === "string" ? value.trim() : "";
   }
 
+  function normalizeBoolean(name: string, fallback = false) {
+    const value = formValues[name];
+    if (typeof value === "boolean") return value;
+    if (typeof value === "string") {
+      const lowered = value.trim().toLowerCase();
+      if (lowered === "true" || lowered === "yes") return true;
+      if (lowered === "false" || lowered === "no") return false;
+    }
+    return fallback;
+  }
+
   function buildRecord(entity: EntityKey, recordId?: string) {
     const generatedId = recordId ?? `${entity}-${Date.now()}`;
 
@@ -726,20 +766,21 @@ export function AdminPageClient({
           name: normalizeString("name"),
           industry: normalizeString("industry"),
           location: normalizeString("location"),
-          previousInternshipAcceptance: normalizeString(
-            "previousInternshipAcceptance",
-          ),
+          contactInfo: normalizeString("contactInfo"),
+          previousInternshipAcceptance: normalizeBoolean("previousAcceptance")
+            ? "Yes"
+            : "No",
           notes: normalizeString("notes"),
         } satisfies Company;
       case "templates":
         return {
           id: generatedId,
           title: normalizeString("title"),
-          category: normalizeString("category"),
           description: normalizeString("description"),
-          type: normalizeString("type"),
-          href: normalizeString("href"),
-          actionLabel: normalizeString("actionLabel"),
+          category: "Template",
+          type: normalizeString("fileType"),
+          href: normalizeString("fileUrl"),
+          actionLabel: "View",
         } satisfies ResourceTemplate;
       case "announcements":
         return {
@@ -754,11 +795,12 @@ export function AdminPageClient({
         return {
           id: generatedId,
           studentName: normalizeString("studentName"),
-          company: normalizeString("company"),
+          company: normalizeString("companyName"),
           role: normalizeString("role"),
           lessonsLearnt: normalizeString("lessonsLearnt"),
-          challengesFaced: normalizeString("challengesFaced"),
+          challengesFaced: normalizeString("challenges"),
           advice: normalizeString("advice"),
+          status: normalizeString("status"),
         } satisfies Experience;
     }
   }
@@ -848,41 +890,102 @@ export function AdminPageClient({
       return;
     }
 
-    const record = buildRecord(modalState.entity, modalState.recordId);
-
     if (modalState.entity === "companies") {
-      const typedRecord = record as Company;
-      if (modalState.mode === "create") {
-        setCompanyRecords((current) => [typedRecord, ...current]);
-      } else {
-        setCompanyRecords((current) =>
-          current.map((item) =>
-            item.id === modalState.recordId ? typedRecord : item,
-          ),
-        );
-      }
-    } else if (modalState.entity === "templates") {
-      const typedRecord = record as ResourceTemplate;
-      if (modalState.mode === "create") {
-        setTemplateRecords((current) => [typedRecord, ...current]);
-      } else {
-        setTemplateRecords((current) =>
-          current.map((item) =>
-            item.id === modalState.recordId ? typedRecord : item,
-          ),
-        );
-      }
-    } else {
-      const typedRecord = record as Experience;
-      if (modalState.mode === "create") {
-        setExperienceRecords((current) => [typedRecord, ...current]);
-      } else {
-        setExperienceRecords((current) =>
-          current.map((item) =>
-            item.id === modalState.recordId ? typedRecord : item,
-          ),
-        );
-      }
+      setCompanyActionError(null);
+
+      const input = {
+        name: normalizeString("name"),
+        industry: normalizeString("industry"),
+        location: normalizeString("location"),
+        contactInfo: normalizeString("contactInfo"),
+        notes: normalizeString("notes"),
+        previousAcceptance: normalizeBoolean("previousAcceptance"),
+      };
+
+      startCompanyTransition(async () => {
+        const result =
+          modalState.mode === "create"
+            ? await createCompanyAction(input)
+            : await updateCompanyAction(modalState.recordId ?? "", input);
+
+        if (!result.ok) {
+          setCompanyActionError(result.message);
+          return;
+        }
+
+        if (result.companies) {
+          setCompanyRecords(result.companies);
+        }
+
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
+    if (modalState.entity === "templates") {
+      setTemplateActionError(null);
+
+      const input = {
+        title: normalizeString("title"),
+        description: normalizeString("description"),
+        fileUrl: normalizeString("fileUrl"),
+        fileType: normalizeString("fileType"),
+      };
+
+      startTemplateTransition(async () => {
+        const result =
+          modalState.mode === "create"
+            ? await createTemplateAction(input)
+            : await updateTemplateAction(modalState.recordId ?? "", input);
+
+        if (!result.ok) {
+          setTemplateActionError(result.message);
+          return;
+        }
+
+        if (result.templates) {
+          setTemplateRecords(result.templates);
+        }
+
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
+    if (modalState.entity === "experiences") {
+      setExperienceActionError(null);
+
+      const input = {
+        studentName: normalizeString("studentName"),
+        companyName: normalizeString("companyName"),
+        role: normalizeString("role"),
+        lessonsLearnt: normalizeString("lessonsLearnt"),
+        challenges: normalizeString("challenges"),
+        advice: normalizeString("advice"),
+          status: normalizeString("status"),
+      };
+
+      startExperienceTransition(async () => {
+        const result =
+          modalState.mode === "create"
+            ? await createExperienceAction(input)
+            : await updateExperienceAction(modalState.recordId ?? "", input);
+
+        if (!result.ok) {
+          setExperienceActionError(result.message);
+          return;
+        }
+
+        if (result.experiences) {
+          setExperienceRecords(result.experiences);
+        }
+
+        closeModal();
+        router.refresh();
+      });
+      return;
     }
 
     closeModal();
@@ -930,17 +1033,57 @@ export function AdminPageClient({
     }
 
     if (modalState.entity === "companies") {
-      setCompanyRecords((current) =>
-        current.filter((item) => item.id !== modalState.recordId),
-      );
-    } else if (modalState.entity === "templates") {
-      setTemplateRecords((current) =>
-        current.filter((item) => item.id !== modalState.recordId),
-      );
-    } else {
-      setExperienceRecords((current) =>
-        current.filter((item) => item.id !== modalState.recordId),
-      );
+      const id = modalState.recordId!;
+      setCompanyActionError(null);
+      startCompanyTransition(async () => {
+        const result = await deleteCompanyAction(id);
+        if (!result.ok) {
+          setCompanyActionError(result.message);
+          return;
+        }
+        if (result.companies) {
+          setCompanyRecords(result.companies);
+        }
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
+    if (modalState.entity === "experiences") {
+      const id = modalState.recordId!;
+      setExperienceActionError(null);
+      startExperienceTransition(async () => {
+        const result = await deleteExperienceAction(id);
+        if (!result.ok) {
+          setExperienceActionError(result.message);
+          return;
+        }
+        if (result.experiences) {
+          setExperienceRecords(result.experiences);
+        }
+        closeModal();
+        router.refresh();
+      });
+      return;
+    }
+
+    if (modalState.entity === "templates") {
+      const id = modalState.recordId!;
+      setTemplateActionError(null);
+      startTemplateTransition(async () => {
+        const result = await deleteTemplateAction(id);
+        if (!result.ok) {
+          setTemplateActionError(result.message);
+          return;
+        }
+        if (result.templates) {
+          setTemplateRecords(result.templates);
+        }
+        closeModal();
+        router.refresh();
+      });
+      return;
     }
 
     closeModal();
@@ -952,6 +1095,12 @@ export function AdminPageClient({
         ? "This permanently removes the article from the database (Supabase). It cannot be undone."
       : modalState.entity === "announcements"
         ? "This permanently removes the announcement from the database (Supabase). It cannot be undone."
+      : modalState.entity === "companies"
+        ? "This permanently removes the company from the database (Supabase). It cannot be undone."
+      : modalState.entity === "experiences"
+        ? "This permanently removes the experience from the database (Supabase). It cannot be undone."
+      : modalState.entity === "templates"
+        ? "This permanently removes the template from the database (Supabase). It cannot be undone."
       : "This only updates the preview list on this screen. Database deletes for this section are not wired here yet."
     : "";
 
@@ -1286,6 +1435,24 @@ export function AdminPageClient({
                       The list will refresh from the database after a successful
                       delete.
                     </>
+                  : modalState.entity === "companies" ?
+                    <>
+                      You are about to delete this company from Supabase. The
+                      list will refresh from the database after a successful
+                      delete.
+                    </>
+                  : modalState.entity === "experiences" ?
+                    <>
+                      You are about to delete this experience from Supabase. The
+                      list will refresh from the database after a successful
+                      delete.
+                    </>
+                  : modalState.entity === "templates" ?
+                    <>
+                      You are about to delete this template from Supabase. The
+                      list will refresh from the database after a successful
+                      delete.
+                    </>
                   : <>
                       You are about to remove this{" "}
                       {formConfigs[modalState.entity].singular} from this
@@ -1301,13 +1468,23 @@ export function AdminPageClient({
                 ) : null}
                 {(modalState.entity === "articles" && articleDeleteError) ||
                 (modalState.entity === "announcements" &&
-                  announcementActionError) ? (
+                  announcementActionError) ||
+                (modalState.entity === "companies" && companyActionError) ||
+                (modalState.entity === "templates" && templateActionError) ||
+                (modalState.entity === "experiences" &&
+                  experienceActionError) ? (
                   <p
                     role="alert"
                     className="mt-4 rounded-xl border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-800"
                   >
                     {modalState.entity === "articles"
                       ? articleDeleteError
+                      : modalState.entity === "companies"
+                        ? companyActionError
+                      : modalState.entity === "templates"
+                        ? templateActionError
+                      : modalState.entity === "experiences"
+                        ? experienceActionError
                       : announcementActionError}
                   </p>
                 ) : null}
@@ -1325,6 +1502,9 @@ export function AdminPageClient({
                   type="button"
                   disabled={
                     (modalState.entity === "articles" && isArticleDeletePending) ||
+                    (modalState.entity === "companies" && isCompanyPending) ||
+                    (modalState.entity === "templates" && isTemplatePending) ||
+                    (modalState.entity === "experiences" && isExperiencePending) ||
                     (modalState.entity === "announcements" &&
                       isAnnouncementPending)
                   }
@@ -1332,6 +1512,9 @@ export function AdminPageClient({
                   className="rounded-full border border-red-200 bg-red-50 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {(modalState.entity === "articles" && isArticleDeletePending) ||
+                  (modalState.entity === "companies" && isCompanyPending) ||
+                  (modalState.entity === "templates" && isTemplatePending) ||
+                  (modalState.entity === "experiences" && isExperiencePending) ||
                   (modalState.entity === "announcements" &&
                     isAnnouncementPending) ?
                     "Deleting…"
@@ -1350,13 +1533,22 @@ export function AdminPageClient({
           >
             {(modalState.entity === "articles" && articleSaveError) ||
             (modalState.entity === "announcements" &&
-              announcementActionError) ? (
+              announcementActionError) ||
+            (modalState.entity === "companies" && companyActionError) ||
+            (modalState.entity === "templates" && templateActionError) ||
+            (modalState.entity === "experiences" && experienceActionError) ? (
               <div
                 role="alert"
                 className="mb-5 rounded-[1.2rem] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
               >
                 {modalState.entity === "articles"
                   ? articleSaveError
+                  : modalState.entity === "companies"
+                    ? companyActionError
+                  : modalState.entity === "templates"
+                    ? templateActionError
+                  : modalState.entity === "experiences"
+                    ? experienceActionError
                   : announcementActionError}
               </div>
             ) : null}
@@ -1366,6 +1558,9 @@ export function AdminPageClient({
               errors={formErrors}
               submitLabel={
                 (modalState.entity === "articles" && isArticleSavePending) ||
+                (modalState.entity === "companies" && isCompanyPending) ||
+                (modalState.entity === "templates" && isTemplatePending) ||
+                (modalState.entity === "experiences" && isExperiencePending) ||
                 (modalState.entity === "announcements" && isAnnouncementPending)
                   ? "Saving..."
                   : modalState.mode === "create"

@@ -3,6 +3,7 @@ export type UserRole = "student" | "admin";
 export type Profile = {
   id: string;
   fullName: string | null;
+  email?: string | null;
   number: string | null;
   className: string | null;
   yearGroup: string | null;
@@ -15,6 +16,7 @@ export type Category = {
   id: string;
   name: string;
   description: string;
+  createdAt?: string;
 };
 
 export type KnowledgeArticle = {
@@ -37,6 +39,7 @@ export type Company = {
   name: string;
   industry: string;
   location: string;
+  contactInfo?: string;
   previousInternshipAcceptance: string;
   notes: string;
 };
@@ -60,6 +63,7 @@ export type Experience = {
   lessonsLearnt: string;
   challengesFaced: string;
   advice: string;
+  status?: string;
 };
 
 export type Announcement = {

@@ -5,6 +5,7 @@ export {
   deleteTemplate,
   getAllTemplates,
   getTemplateById,
+  listTemplatesForAdmin,
   updateTemplate,
 } from "./templates.service";
 

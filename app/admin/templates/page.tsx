@@ -1,8 +1,10 @@
-import { AdminPageClient } from "@/app/admin/admin-page-client";
-import { loadAdminWorkspaceData } from "@/lib/admin/load-workspace-data";
+import { AdminTemplatesClient } from "@/app/admin/templates/admin-templates-client";
+import { listTemplatesForAdmin } from "@/services/templates";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminTemplatesPage() {
-  const data = await loadAdminWorkspaceData();
+  const { templates, error } = await listTemplatesForAdmin();
 
-  return <AdminPageClient entityOnly="templates" {...data} />;
+  return <AdminTemplatesClient initialTemplates={templates} fetchError={error} />;
 }

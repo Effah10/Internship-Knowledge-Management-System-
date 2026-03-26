@@ -10,7 +10,6 @@ import {
   formatAuthErrorMessage,
   getPostLoginRedirectPath,
   signInWithPassword,
-  signOut,
 } from "@/services/auth";
 
 function IconMail({ className }: { className?: string }) {
@@ -49,11 +48,30 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [registeredBanner, setRegisteredBanner] = useState(false);
+  const [authErrorBanner, setAuthErrorBanner] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     setRegisteredBanner(params.get("registered") === "1");
+    const authError = params.get("authError");
+    if (!authError) {
+      setAuthErrorBanner(null);
+      return;
+    }
+    const messageByReason: Record<string, string> = {
+      no_user: "Please sign in to continue.",
+      supabase_unavailable: "Authentication service is currently unavailable.",
+      profile_unreadable:
+        "We could not read your profile due to access policy. Contact the Training Unit to update profile RLS.",
+      profile_missing:
+        "No profile row was found for this account. Contact the Training Unit.",
+      role_not_admin: "Your account is not authorized for admin access.",
+    };
+    setAuthErrorBanner(
+      messageByReason[authError] ??
+        "Access denied. Please contact the Training Unit.",
+    );
   }, []);
 
   useEffect(() => {
@@ -83,7 +101,7 @@ export default function LoginPage() {
         return;
       }
 
-      setCheckingSession(false);
+      router.replace("/admin");
     })();
 
     return () => {
@@ -117,12 +135,8 @@ export default function LoginPage() {
     const { role, error: profileError } = await fetchProfileRoleForUserId(user.id);
 
     if (!role || profileError) {
-      await signOut();
-      setErrorMessage(
-        profileError ??
-          "We couldn’t verify your account. Contact the Training Unit.",
-      );
-      setIsSubmitting(false);
+      router.push("/admin");
+      router.refresh();
       return;
     }
 
@@ -254,6 +268,15 @@ export default function LoginPage() {
                 >
                   Registration successful. If email confirmation is required,
                   check your inbox and then sign in.
+                </div>
+              ) : null}
+
+              {authErrorBanner ? (
+                <div
+                  className="rounded-xl border border-amber-200/80 bg-amber-50/90 px-4 py-3 text-sm leading-5 text-amber-900"
+                  role="status"
+                >
+                  {authErrorBanner}
                 </div>
               ) : null}
 

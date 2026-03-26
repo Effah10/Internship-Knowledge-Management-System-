@@ -4,6 +4,7 @@ import type { Database } from "@/lib/supabase/types";
 import type { UserRole } from "@/lib/types/entities";
 
 type ProfilesInsert = Database["public"]["Tables"]["profiles"]["Insert"];
+const IS_DEV = process.env.NODE_ENV === "development";
 
 export type SignInPayload = {
   email: string;
@@ -58,6 +59,11 @@ export async function fetchProfileRoleForUserId(
   const supabase = createBrowserSupabaseClient();
 
   if (!supabase) {
+    if (IS_DEV) {
+      console.log("[auth-client] fetchProfileRoleForUserId: supabase unavailable", {
+        userId,
+      });
+    }
     return { role: null, error: "App configuration error. Missing Supabase keys." };
   }
 
@@ -68,6 +74,14 @@ export async function fetchProfileRoleForUserId(
     .maybeSingle();
 
   if (error) {
+    if (IS_DEV) {
+      console.log("[auth-client] fetchProfileRoleForUserId: query error", {
+        userId,
+        message: error.message,
+        code: (error as { code?: string }).code,
+        details: (error as { details?: string }).details,
+      });
+    }
     return {
       role: null,
       error: "We couldn’t load your profile. Try again or contact the Training Unit.",
@@ -75,6 +89,12 @@ export async function fetchProfileRoleForUserId(
   }
 
   const role = (data as { role: UserRole } | null)?.role;
+  if (IS_DEV) {
+    console.log("[auth-client] fetchProfileRoleForUserId: role resolution", {
+      userId,
+      role: role ?? null,
+    });
+  }
 
   if (!role) {
     return {

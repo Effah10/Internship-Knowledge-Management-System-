@@ -1,8 +1,15 @@
-import { AdminPageClient } from "@/app/admin/admin-page-client";
-import { loadAdminWorkspaceData } from "@/lib/admin/load-workspace-data";
+import { AdminExperiencesClient } from "@/app/admin/experiences/admin-experiences-client";
+import { listExperiencesForAdmin } from "@/services/experiences";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminExperiencesPage() {
-  const data = await loadAdminWorkspaceData();
+  const { experiences, error } = await listExperiencesForAdmin();
 
-  return <AdminPageClient entityOnly="experiences" {...data} />;
+  return (
+    <AdminExperiencesClient
+      initialExperiences={experiences}
+      fetchError={error}
+    />
+  );
 }

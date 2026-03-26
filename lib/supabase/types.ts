@@ -96,9 +96,9 @@ export type Database = {
           name: string;
           industry: string;
           location: string;
-          previous_internship_acceptance: string;
+          contact_info: string;
+          previous_acceptance: boolean | string | null;
           notes: string;
-          published: boolean;
           created_at: string;
         };
         Insert: {
@@ -106,9 +106,9 @@ export type Database = {
           name: string;
           industry: string;
           location: string;
-          previous_internship_acceptance: string;
+          contact_info: string;
+          previous_acceptance?: boolean | string | null;
           notes: string;
-          published?: boolean;
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["companies"]["Insert"]>;
@@ -118,25 +118,19 @@ export type Database = {
         Row: {
           id: string;
           title: string;
-          category: string;
           description: string;
-          type: string;
-          href: string;
-          action_label: string;
-          storage_path: string | null;
-          published: boolean;
+          file_url: string | null;
+          file_type: string | null;
+          uploaded_by: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           title: string;
-          category: string;
           description: string;
-          type: string;
-          href: string;
-          action_label: string;
-          storage_path?: string | null;
-          published?: boolean;
+          file_url: string;
+          file_type: string;
+          uploaded_by?: string | null;
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["templates"]["Insert"]>;
@@ -166,23 +160,23 @@ export type Database = {
         Row: {
           id: string;
           student_name: string;
-          company: string;
+          company_name: string;
           role: string;
           lessons_learnt: string;
-          challenges_faced: string;
+          challenges: string;
           advice: string;
-          published: boolean;
+          status: string;
           created_at: string;
         };
         Insert: {
           id?: string;
           student_name: string;
-          company: string;
+          company_name: string;
           role: string;
           lessons_learnt: string;
-          challenges_faced: string;
+          challenges: string;
           advice: string;
-          published?: boolean;
+          status?: string;
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["experiences"]["Insert"]>;

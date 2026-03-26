@@ -12,6 +12,8 @@ const NAV_ITEMS = [
   { href: "/admin/templates", label: "Templates", short: "Templates" },
   { href: "/admin/experiences", label: "Experiences", short: "Experiences" },
   { href: "/admin/announcements", label: "Announcements", short: "News" },
+  { href: "/admin/profiles", label: "Profiles", short: "Profiles" },
+  { href: "/admin/categories", label: "Categories", short: "Categories" },
 ] as const;
 
 const PAGE_TITLE: Record<string, string> = {
@@ -21,6 +23,8 @@ const PAGE_TITLE: Record<string, string> = {
   "/admin/templates": "Templates",
   "/admin/experiences": "Experiences",
   "/admin/announcements": "Announcements",
+  "/admin/profiles": "Profiles",
+  "/admin/categories": "Categories",
 };
 
 function titleForPath(pathname: string | null): string {

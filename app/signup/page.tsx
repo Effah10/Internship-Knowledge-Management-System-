@@ -92,7 +92,7 @@ export default function SignupPage() {
         return;
       }
 
-      setCheckingSession(false);
+      router.replace("/");
     })();
 
     return () => {
@@ -152,11 +152,8 @@ export default function SignupPage() {
 
       const { role, error: roleError } = await fetchProfileRoleForUserId(user.id);
       if (!role || roleError) {
-        setErrorMessage(
-          roleError ??
-            "Account created but we couldn’t load your profile. Try signing in.",
-        );
-        setIsSubmitting(false);
+        router.push("/");
+        router.refresh();
         return;
       }
 

@@ -1,9 +1,16 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { Database } from "@/lib/supabase/types";
 import type { Company } from "@/lib/types/entities";
 
-/** Raw row from PostgREST — supports both current schema and legacy column names. */
-type CompanyRowRaw = Record<string, unknown>;
+type CompanyRow = {
+  id: string;
+  name: string;
+  industry: string;
+  location: string;
+  contact_info: string;
+  notes: string;
+  previous_acceptance: unknown;
+  created_at: string;
+};
 
 type QueryOptions = {
   throwOnError?: boolean;
@@ -19,91 +26,43 @@ type DeleteResult = {
   error: Error | null;
 };
 
-export type CompanyCreateInput = {
+export type CompanyWriteInput = {
   name: string;
-  industry?: string;
-  location?: string;
-  contactInfo?: string;
-  notes?: string;
-  previousInternshipAcceptance?: string;
+  industry: string;
+  location: string;
+  contactInfo: string;
+  notes: string;
+  previousAcceptance: boolean;
 };
 
-export type CompanyUpdateInput = Partial<CompanyCreateInput>;
+export type CompaniesListResult = {
+  companies: Company[];
+  error: string | null;
+};
+
+const IS_DEV = process.env.NODE_ENV === "development";
 
 function toError(error: unknown, fallbackMessage: string) {
-  return error instanceof Error ? error : new Error(fallbackMessage);
-}
-
-function mapCompany(row: CompanyRowRaw): Company {
-  const id = String(row.id ?? "");
-  const name = String(row.name ?? "");
-  const industry =
-    typeof row.industry === "string" && row.industry.length > 0
-      ? row.industry
-      : "Unspecified Industry";
-  const location =
-    typeof row.location === "string" && row.location.length > 0
-      ? row.location
-      : "Unspecified Location";
-  const previousInternshipAcceptance =
-    pickString(row, [
-      "previous_internship_acceptance",
-      "previous_acceptance",
-    ]) ?? "Not specified";
-  const notes =
-    pickString(row, ["notes", "contact_info"]) ?? "No notes available.";
-
-  return {
-    id,
-    name,
-    industry,
-    location,
-    previousInternshipAcceptance,
-    notes,
-  };
-}
-
-function pickString(
-  row: CompanyRowRaw,
-  keys: string[],
-): string | null {
-  for (const key of keys) {
-    const v = row[key];
-    if (typeof v === "string" && v.length > 0) {
-      return v;
-    }
+  if (error instanceof Error) {
+    return error;
   }
-  return null;
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof (error as { message: unknown }).message === "string"
+  ) {
+    return new Error((error as { message: string }).message);
+  }
+  return new Error(fallbackMessage);
 }
 
-function mapCreatePayload(
-  input: CompanyCreateInput,
-): Database["public"]["Tables"]["companies"]["Insert"] {
-  return {
-    name: input.name,
-    industry: input.industry ?? "",
-    location: input.location ?? "",
-    notes: input.notes ?? "",
-    previous_internship_acceptance:
-      input.previousInternshipAcceptance ?? "",
-    published: true,
-  };
-}
-
-function mapUpdatePayload(
-  input: CompanyUpdateInput,
-): Database["public"]["Tables"]["companies"]["Update"] {
-  return {
-    name: input.name,
-    industry: input.industry,
-    location: input.location,
-    notes: input.notes,
-    previous_internship_acceptance: input.previousInternshipAcceptance,
-  };
-}
-
-function sortCompanies(items: Company[]) {
-  return [...items].sort((left, right) => left.name.localeCompare(right.name));
+function normalizeCompanyError(error: unknown): Error {
+  const message = toError(error, "Company operation failed.").message.toLowerCase();
+  if (message.includes("row-level security") || message.includes("permission denied")) {
+    return new Error("Permission denied by row-level security for companies.");
+  }
+  return toError(error, "Company operation failed.");
 }
 
 function handleQueryError(error: unknown, options?: QueryOptions): [] {
@@ -117,6 +76,70 @@ function handleQueryError(error: unknown, options?: QueryOptions): [] {
   return [];
 }
 
+function previousAcceptanceLabel(value: unknown) {
+  if (value === true) return "Yes";
+  if (value === false) return "No";
+  if (typeof value === "string" && value.trim().length > 0) return value;
+  return "Unknown";
+}
+
+function mapCompany(row: CompanyRow): Company {
+  return {
+    id: row.id,
+    name: row.name,
+    industry: row.industry,
+    location: row.location,
+    contactInfo: row.contact_info,
+    previousInternshipAcceptance: previousAcceptanceLabel(row.previous_acceptance),
+    notes: row.notes,
+  };
+}
+
+function mapCreatePayload(input: CompanyWriteInput) {
+  return {
+    name: input.name.trim(),
+    industry: input.industry.trim(),
+    location: input.location.trim(),
+    contact_info: input.contactInfo.trim(),
+    notes: input.notes.trim(),
+    previous_acceptance: Boolean(input.previousAcceptance),
+  };
+}
+
+function mapUpdatePayload(input: CompanyWriteInput) {
+  return {
+    name: input.name.trim(),
+    industry: input.industry.trim(),
+    location: input.location.trim(),
+    contact_info: input.contactInfo.trim(),
+    notes: input.notes.trim(),
+    previous_acceptance: Boolean(input.previousAcceptance),
+  };
+}
+
+function validateWriteInput(input: CompanyWriteInput): string | null {
+  if (!input.name.trim()) return "Name is required.";
+  if (!input.industry.trim()) return "Industry is required.";
+  if (!input.location.trim()) return "Location is required.";
+  if (!input.contactInfo.trim()) return "Contact info is required.";
+  if (!input.notes.trim()) return "Notes is required.";
+  return null;
+}
+
+function sortCompanies(items: Company[]) {
+  return [...items].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export async function listCompaniesForAdmin(): Promise<CompaniesListResult> {
+  try {
+    const companies = await getAllCompanies({ throwOnError: true });
+    return { companies, error: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to load companies.";
+    return { companies: [], error: message };
+  }
+}
+
 export async function getAllCompanies(options?: QueryOptions) {
   try {
     const supabase = await createServerSupabaseClient();
@@ -127,9 +150,9 @@ export async function getAllCompanies(options?: QueryOptions) {
 
     const { data, error } = await supabase
       .from("companies")
-      .select("*")
+      .select("id, name, industry, location, contact_info, notes, previous_acceptance, created_at")
       .order("name", { ascending: true });
-    const rows = (data ?? []) as CompanyRowRaw[];
+    const rows = (data ?? []) as CompanyRow[];
 
     if (error) {
       throw error;
@@ -151,12 +174,10 @@ export async function getCompanyById(id: string, options?: QueryOptions) {
 
     const { data, error } = await supabase
       .from("companies")
-      .select(
-        "id, name, industry, location, notes, previous_internship_acceptance, published, created_at",
-      )
-      .eq("id", id)
+      .select("id, name, industry, location, contact_info, notes, previous_acceptance, created_at")
+      .eq("id", id.trim())
       .single();
-    const row = data as CompanyRowRaw | null;
+    const row = data as CompanyRow | null;
 
     if (error) {
       throw error;
@@ -176,8 +197,13 @@ export async function getCompanyById(id: string, options?: QueryOptions) {
 }
 
 export async function createCompany(
-  payload: CompanyCreateInput,
+  payload: CompanyWriteInput,
 ): Promise<MutationResult> {
+  const invalid = validateWriteInput(payload);
+  if (invalid) {
+    return { data: null, error: new Error(invalid) };
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
 
@@ -185,22 +211,31 @@ export async function createCompany(
       throw new Error("Supabase is not configured. Company creation is unavailable.");
     }
 
+    const insertPayload = mapCreatePayload(payload);
+    if (IS_DEV) {
+      console.log("[admin-companies-debug] create payload", insertPayload);
+    }
+
     const { data, error } = await supabase
       .from("companies")
-      .insert(mapCreatePayload(payload))
-      .select("*")
+      .insert(insertPayload)
+      .select("id, name, industry, location, contact_info, notes, previous_acceptance, created_at")
       .single();
+
+    if (IS_DEV) {
+      console.log("[admin-companies-debug] create raw response", { data, error });
+    }
 
     if (error) {
       throw error;
     }
 
     return {
-      data: data ? mapCompany(data as CompanyRowRaw) : null,
+      data: data ? mapCompany(data as CompanyRow) : null,
       error: null,
     };
   } catch (error) {
-    const normalizedError = toError(error, "Company creation failed.");
+    const normalizedError = normalizeCompanyError(error);
     console.error("[companies.service] Create failed:", normalizedError);
 
     return {
@@ -212,8 +247,18 @@ export async function createCompany(
 
 export async function updateCompany(
   id: string,
-  payload: CompanyUpdateInput,
+  payload: CompanyWriteInput,
 ): Promise<MutationResult> {
+  const invalid = validateWriteInput(payload);
+  if (invalid) {
+    return { data: null, error: new Error(invalid) };
+  }
+
+  const companyId = id.trim();
+  if (!companyId) {
+    return { data: null, error: new Error("Company id is required.") };
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
 
@@ -221,23 +266,39 @@ export async function updateCompany(
       throw new Error("Supabase is not configured. Company updates are unavailable.");
     }
 
+    const updatePayload = mapUpdatePayload(payload);
+    if (IS_DEV) {
+      console.log("[admin-companies-debug] update payload", {
+        companyId,
+        payload: updatePayload,
+      });
+    }
+
     const { data, error } = await supabase
       .from("companies")
-      .update(mapUpdatePayload(payload))
-      .eq("id", id)
-      .select("*")
+      .update(updatePayload)
+      .eq("id", companyId)
+      .select("id, name, industry, location, contact_info, notes, previous_acceptance, created_at")
       .single();
+
+    if (IS_DEV) {
+      console.log("[admin-companies-debug] update raw response", {
+        companyId,
+        data,
+        error,
+      });
+    }
 
     if (error) {
       throw error;
     }
 
     return {
-      data: data ? mapCompany(data as CompanyRowRaw) : null,
+      data: data ? mapCompany(data as CompanyRow) : null,
       error: null,
     };
   } catch (error) {
-    const normalizedError = toError(error, "Company update failed.");
+    const normalizedError = normalizeCompanyError(error);
     console.error("[companies.service] Update failed:", normalizedError);
 
     return {
@@ -248,6 +309,11 @@ export async function updateCompany(
 }
 
 export async function deleteCompany(id: string): Promise<DeleteResult> {
+  const companyId = id.trim();
+  if (!companyId) {
+    return { success: false, error: new Error("Company id is required.") };
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
 
@@ -255,10 +321,30 @@ export async function deleteCompany(id: string): Promise<DeleteResult> {
       throw new Error("Supabase is not configured. Company deletion is unavailable.");
     }
 
-    const { error } = await supabase.from("companies").delete().eq("id", id);
+    if (IS_DEV) {
+      console.log("[admin-companies-debug] delete id", { companyId });
+    }
+
+    const { data, error } = await supabase
+      .from("companies")
+      .delete()
+      .eq("id", companyId)
+      .select("id");
+
+    if (IS_DEV) {
+      console.log("[admin-companies-debug] delete raw response", {
+        companyId,
+        data,
+        error,
+      });
+    }
 
     if (error) {
       throw error;
+    }
+
+    if (!data?.length) {
+      throw new Error("No company row was deleted.");
     }
 
     return {
@@ -266,7 +352,7 @@ export async function deleteCompany(id: string): Promise<DeleteResult> {
       error: null,
     };
   } catch (error) {
-    const normalizedError = toError(error, "Company deletion failed.");
+    const normalizedError = normalizeCompanyError(error);
     console.error("[companies.service] Delete failed:", normalizedError);
 
     return {

@@ -1,5 +1,12 @@
 import { redirect } from "next/navigation";
-import { getCurrentProfile, getCurrentUser } from "@/services/auth-server";
+import { getCurrentUser, resolveAdminAccessState } from "@/services/auth-server";
+
+const IS_DEV = process.env.NODE_ENV === "development";
+
+function withAuthError(redirectTo: string, reason: string) {
+  const join = redirectTo.includes("?") ? "&" : "?";
+  return `${redirectTo}${join}authError=${encodeURIComponent(reason)}`;
+}
 
 export async function requireAuthenticatedUser(options?: { redirectTo?: string }) {
   const user = await getCurrentUser();
@@ -12,14 +19,17 @@ export async function requireAuthenticatedUser(options?: { redirectTo?: string }
 }
 
 export async function requireAdminUser(options?: { redirectTo?: string }) {
-  await requireAuthenticatedUser(options);
-  const profile = await getCurrentProfile();
+  const redirectTo = options?.redirectTo ?? "/login";
+  const state = await resolveAdminAccessState();
 
-  if (!profile || profile.role !== "admin") {
-    redirect(options?.redirectTo ?? "/login");
+  if (!state.ok) {
+    if (IS_DEV) {
+      console.error("[auth-guard] Admin access denied", state);
+    }
+    redirect(withAuthError(redirectTo, state.reason));
   }
 
-  return profile;
+  return state.profile;
 }
 
 // TODO: Add request-time middleware enforcement once auth cookies and any
