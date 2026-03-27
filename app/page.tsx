@@ -110,8 +110,8 @@ export default async function HomePage() {
             Explore the system
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-slate-600">
-            Core sections of the Internship Knowledge Management System—styled to
-            match UMaT&apos;s digital portal experience.
+            Explore the main sections of the Internship Knowledge Management
+            System in one unified digital workspace.
           </p>
 
           <div className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">

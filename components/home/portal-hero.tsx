@@ -13,7 +13,7 @@ const SLIDES = [
     id: "02",
     title: "LET'S GO 99% PAPERLESS",
     subtitle:
-      "Promote digital solutions to improve efficiency—less paper, faster access for students and staff.",
+      "Promote digital solutions to improve efficiency, less paper, faster access for students and staff.",
   },
   {
     id: "03",
@@ -25,7 +25,7 @@ const SLIDES = [
     id: "04",
     title: "SEAMLESS ACCESS",
     subtitle:
-      "Browse the knowledge base, companies, and announcements anytime—responsive support workflows.",
+      "Browse the knowledge base, companies, and announcements anytime, responsive support workflows.",
   },
 ] as const;
 

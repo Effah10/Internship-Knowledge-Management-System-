@@ -73,6 +73,18 @@ create table if not exists public.experiences (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.resource_submissions (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text not null,
+  file_url text not null,
+  file_type text not null,
+  submitted_by uuid references public.profiles (id),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  published_template_id uuid references public.templates (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
 insert into storage.buckets (id, name, public)
 values ('resources', 'resources', true)
 on conflict (id) do nothing;

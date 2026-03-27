@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PortalPageHero } from "@/components/layout/portal-page-hero";
+import { useAuthSession } from "@/lib/hooks/use-auth-session";
 import type { Experience } from "@/lib/types/entities";
 
 const allCompanies = "All companies";
@@ -24,6 +26,7 @@ export function ExperiencesClientPage({
 }: ExperiencesClientPageProps) {
   const [query, setQuery] = useState("");
   const [companyFilter, setCompanyFilter] = useState(allCompanies);
+  const { loading: sessionLoading, role: sessionRole } = useAuthSession();
 
   const companies = useMemo(() => {
     const unique = [...new Set(experiences.map((e) => e.company))].sort();
@@ -190,9 +193,19 @@ export function ExperiencesClientPage({
                     Experience library
                   </p>
                 </div>
-                <p className="text-sm text-slate-500">
-                  Showing {filtered.length} of {experiences.length} results
-                </p>
+                <div className="flex flex-col gap-3 sm:items-end">
+                  <p className="text-sm text-slate-500">
+                    Showing {filtered.length} of {experiences.length} results
+                  </p>
+                  {!sessionLoading && sessionRole === "student" ? (
+                    <Link
+                      href="/student/submit-experience"
+                      className="inline-flex items-center justify-center rounded-full bg-portal-green px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-green-dark"
+                    >
+                      Submit Experience
+                    </Link>
+                  ) : null}
+                </div>
               </div>
 
               {filtered.length === 0 ? (

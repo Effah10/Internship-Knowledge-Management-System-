@@ -182,6 +182,32 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["experiences"]["Insert"]>;
         Relationships: [];
       };
+      resource_submissions: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          file_url: string;
+          file_type: string;
+          submitted_by: string | null;
+          status: string;
+          published_template_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description: string;
+          file_url: string;
+          file_type: string;
+          submitted_by?: string | null;
+          status?: string;
+          published_template_id?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["resource_submissions"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

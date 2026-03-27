@@ -13,9 +13,72 @@ const links = [
   { href: "/experiences", label: "Experiences" },
 ];
 
+function NavbarSessionControls({
+  authLoading,
+  isAuthenticated,
+  role,
+  logout,
+  compact = false,
+}: {
+  authLoading: boolean;
+  isAuthenticated: boolean;
+  role: "admin" | "student" | null;
+  logout: () => Promise<void>;
+  compact?: boolean;
+}) {
+  const badgeClass = compact
+    ? "whitespace-nowrap rounded-full border border-white/15 bg-white/8 px-3 py-2 text-xs font-semibold text-white/82"
+    : "whitespace-nowrap rounded-full border border-white/15 bg-white/8 px-3 py-2 text-xs font-semibold text-white/82";
+  const actionClass = compact
+    ? "whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/15"
+    : "whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/15";
+
+  if (authLoading) {
+    return (
+      <span className="rounded-full px-4 py-2 text-sm font-semibold text-white/60">
+        …
+      </span>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Link
+        href="/login"
+        className="rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-greenDeep transition hover:bg-[#c79022]"
+      >
+        Login
+      </Link>
+    );
+  }
+
+  if (role === "admin") {
+    return (
+      <>
+        <span className={badgeClass}>Admin Session Active</span>
+        <Link href="/admin" className={actionClass}>
+          Go to Admin Portal
+        </Link>
+        <button type="button" onClick={() => void logout()} className={actionClass}>
+          Logout
+        </button>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <span className={badgeClass}>{role === "student" ? "Student Portal" : "Session Active"}</span>
+      <button type="button" onClick={() => void logout()} className={actionClass}>
+        Logout
+      </button>
+    </>
+  );
+}
+
 export function Navbar() {
   const pathname = usePathname();
-  const { isAuthenticated, loading: authLoading, logout } = useAuthSession();
+  const { isAuthenticated, loading: authLoading, logout, role } = useAuthSession();
   const hasUnreadAnnouncements = true;
 
   return (
@@ -86,29 +149,17 @@ export function Navbar() {
               <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-portal-green" />
             ) : null}
           </Link>
-          {authLoading ? (
-            <span className="rounded-full px-4 py-2 text-sm font-semibold text-white/60">
-              …
-            </span>
-          ) : isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/15"
-            >
-              Logout
-            </button>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-greenDeep transition hover:bg-[#c79022]"
-            >
-              Login
-            </Link>
-          )}
+          <div className="ml-3 flex items-center gap-2 border-l border-white/10 pl-4">
+            <NavbarSessionControls
+              authLoading={authLoading}
+              isAuthenticated={isAuthenticated}
+              role={role}
+              logout={logout}
+            />
+          </div>
         </nav>
 
-        <div className="flex items-center gap-3 lg:hidden">
+        <div className="flex flex-wrap items-center justify-end gap-2 lg:hidden">
           <Link
             href="/announcements"
             aria-label="Announcements"
@@ -131,26 +182,13 @@ export function Navbar() {
               <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-portal-green" />
             ) : null}
           </Link>
-          {authLoading ? (
-            <span className="rounded-full px-4 py-2 text-sm font-semibold text-white/60">
-              …
-            </span>
-          ) : isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white"
-            >
-              Logout
-            </button>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-greenDeep"
-            >
-              Login
-            </Link>
-          )}
+          <NavbarSessionControls
+            authLoading={authLoading}
+            isAuthenticated={isAuthenticated}
+            role={role}
+            logout={logout}
+            compact
+          />
         </div>
       </div>
 

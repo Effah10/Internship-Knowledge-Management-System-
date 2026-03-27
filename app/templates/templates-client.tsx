@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PortalPageHero } from "@/components/layout/portal-page-hero";
+import { useAuthSession } from "@/lib/hooks/use-auth-session";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { ResourceTemplate } from "@/lib/types/entities";
 
@@ -17,10 +19,10 @@ function ResourceIcon({ actionLabel }: { actionLabel: string }) {
   const isDownload = actionLabel.toLowerCase().includes("download");
   return (
     <div
-      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${
+      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border shadow-sm ${
         isDownload
-          ? "border-portal-green/25 bg-portal-green/10 text-portal-green"
-          : "border-slate-200 bg-slate-50 text-slate-600"
+          ? "border-portal-green/25 bg-gradient-to-br from-[#f0faf5] via-white to-[#e4f3ea] text-portal-green"
+          : "border-portal-green/15 bg-gradient-to-br from-white via-[#f7fbf8] to-[#edf7f1] text-portal-green"
       }`}
       aria-hidden
     >
@@ -58,6 +60,7 @@ export function TemplatesClientPage({
   loadError = false,
 }: TemplatesClientPageProps) {
   const router = useRouter();
+  const { loading: sessionLoading, role: sessionRole } = useAuthSession();
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState(allLabel);
   const [previewTemplate, setPreviewTemplate] = useState<ResourceTemplate | null>(null);
@@ -218,17 +221,33 @@ export function TemplatesClientPage({
             </aside>
 
             <section className="min-w-0">
-              <div className="border-b border-slate-200/90 pb-6">
-                <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
-                  Catalogue
-                </p>
-                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
-                  Browse professional internship resources and open each file in
-                  an in page preview before downloading.
-                </p>
-                <p className="mt-2 text-sm font-medium text-slate-500">
-                  Showing {filtered.length} of {templates.length} results
-                </p>
+              <div className="flex flex-col gap-3 border-b border-slate-200/90 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
+                    Catalogue
+                  </p>
+                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
+                    Browse professional internship resources and open each file in
+                    an in page preview before downloading.
+                  </p>
+                  <p className="mt-2 text-sm font-medium text-slate-500">
+                    Showing {filtered.length} of {templates.length} results
+                  </p>
+                </div>
+                {!sessionLoading && sessionRole === "student" ? (
+                  <div className="flex max-w-sm flex-col items-stretch gap-2 sm:items-end">
+                    <Link
+                      href="/student/upload-resource"
+                      className="inline-flex shrink-0 items-center justify-center rounded-full border border-portal-green/25 bg-white px-4 py-2 text-sm font-semibold text-portal-green shadow-sm transition hover:border-portal-green/40 hover:bg-[#f0faf5]"
+                    >
+                      Suggest resource
+                    </Link>
+                    <p className="text-right text-[11px] leading-snug text-slate-500">
+                      Suggestions are reviewed first; they appear as catalogue cards only
+                      after approval.
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               {filtered.length === 0 ? (
@@ -244,19 +263,21 @@ export function TemplatesClientPage({
                 <ul className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {filtered.map((template) => (
                     <li key={template.id}>
-                      <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-[#f8fafc] to-[#f4f6f8] shadow-sm ring-1 ring-slate-200/60 transition hover:border-portal-green/25 hover:ring-portal-green/12 hover:shadow-[0_20px_48px_rgba(0,77,38,0.1)]">
-                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-portal-green/90 via-emerald-600/85 to-portal-green-light" />
-                        <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-gradient-to-br from-portal-green/[0.04] via-slate-100/40 to-transparent" />
-                        <div className="pointer-events-none absolute -bottom-12 -left-12 h-24 w-24 rounded-full bg-[#f1f5f9]/90 blur-xl" />
+                      <article className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-portal-green/10 bg-white shadow-[0_14px_34px_rgba(15,23,42,0.06)] ring-1 ring-portal-green/5 transition duration-300 hover:-translate-y-1 hover:border-portal-green/25 hover:shadow-[0_24px_55px_rgba(0,77,38,0.14)]">
+                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-portal-green via-portal-green-light to-portal-green" />
+                        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#f0faf5] via-[#f8fcfa] to-transparent" />
+                        <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 rounded-full bg-portal-green-light/15 blur-3xl transition duration-300 group-hover:scale-110 group-hover:bg-portal-green-light/20" />
+                        <div className="pointer-events-none absolute -left-10 bottom-0 h-24 w-24 rounded-full bg-portal-green/8 blur-3xl" />
+                        <div className="pointer-events-none absolute inset-x-6 top-[84px] h-px bg-gradient-to-r from-transparent via-portal-green/10 to-transparent" />
                         <div className="relative flex flex-1 flex-col p-6 sm:p-7">
                           <div className="flex items-start justify-between gap-4">
                             <ResourceIcon actionLabel={template.actionLabel} />
-                            <span className="rounded-full bg-[#e8e8ea] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                            <span className="rounded-full border border-portal-green/10 bg-white/95 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-portal-green shadow-sm">
                               {template.type}
                             </span>
                           </div>
 
-                          <p className="mt-5 text-[11px] font-bold uppercase tracking-wide text-portal-green">
+                          <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.2em] text-portal-green">
                             {template.category}
                           </p>
                           <h3 className="mt-2 text-lg font-extrabold leading-snug text-slate-900 transition group-hover:text-portal-green sm:text-xl">
@@ -266,8 +287,8 @@ export function TemplatesClientPage({
                             {template.description}
                           </p>
 
-                          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-                            <span className="text-[11px] font-semibold uppercase tracking-wide text-portal-green/70">
+                          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-portal-green/10 pt-5">
+                            <span className="rounded-full bg-[#f0faf5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-portal-green/80">
                               Training Unit resource
                             </span>
                             <div className="flex items-center gap-2">
@@ -275,7 +296,7 @@ export function TemplatesClientPage({
                                 type="button"
                                 disabled={!template.href || template.href === "#"}
                                 onClick={() => setPreviewTemplate(template)}
-                                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800 transition hover:border-portal-green/35 hover:text-portal-green disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex items-center gap-2 rounded-full border border-portal-green/12 bg-white px-4 py-2 text-sm font-bold text-slate-800 shadow-sm transition hover:border-portal-green/30 hover:bg-[#f0faf5] hover:text-portal-green disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 Preview
                               </button>
@@ -283,7 +304,7 @@ export function TemplatesClientPage({
                                 type="button"
                                 disabled={!template.href || template.href === "#"}
                                 onClick={() => void handleDownload(template)}
-                                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-portal-green to-portal-green-dark px-4 py-2 text-sm font-bold text-white shadow-md shadow-portal-green/25 transition hover:from-portal-green-dark hover:to-[#002f19] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-portal-green via-[#005b2d] to-portal-green-dark px-4 py-2 text-sm font-bold text-white shadow-lg shadow-portal-green/25 transition hover:from-portal-green-dark hover:via-portal-green hover:to-[#002f19] disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 Download
                               </button>

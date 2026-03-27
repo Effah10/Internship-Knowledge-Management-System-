@@ -6,7 +6,7 @@ const APPLICATIONS = [
     title: "Admission Portal",
     body: (
       <>
-        Welcome to our Admission Portal—your entry to a brighter future.{" "}
+        Welcome to our Admission Portal, your entry to a brighter future.{" "}
         <span className="font-bold text-slate-900">Apply Now</span>
       </>
     ),
@@ -55,8 +55,8 @@ export function HomeApplications() {
           Applications
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-slate-600">
-          Official UMaT digital services—open any link in a new tab to continue
-          on the institutional portal.
+          Quick access to essential UMaT digital services for admissions,
+          student records, and online learning.
         </p>
 
         <div className="relative mt-14 grid gap-8 md:grid-cols-3 md:gap-6 lg:gap-8">

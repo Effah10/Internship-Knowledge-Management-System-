@@ -10,6 +10,11 @@ const NAV_ITEMS = [
   { href: "/admin/articles", label: "Knowledge articles", short: "Articles" },
   { href: "/admin/companies", label: "Companies", short: "Companies" },
   { href: "/admin/templates", label: "Templates", short: "Templates" },
+  {
+    href: "/admin/resource-submissions",
+    label: "Resource submissions",
+    short: "Submissions",
+  },
   { href: "/admin/experiences", label: "Experiences", short: "Experiences" },
   { href: "/admin/announcements", label: "Announcements", short: "News" },
   { href: "/admin/profiles", label: "Profiles", short: "Profiles" },
@@ -21,6 +26,7 @@ const PAGE_TITLE: Record<string, string> = {
   "/admin/articles": "Knowledge articles",
   "/admin/companies": "Companies",
   "/admin/templates": "Templates",
+  "/admin/resource-submissions": "Resource submissions",
   "/admin/experiences": "Experiences",
   "/admin/announcements": "Announcements",
   "/admin/profiles": "Profiles",
@@ -45,7 +51,7 @@ export function AdminChrome({ children }: AdminChromeProps) {
 
   async function handleLogout() {
     await signOut();
-    router.push("/login");
+    router.push("/");
     router.refresh();
   }
 
