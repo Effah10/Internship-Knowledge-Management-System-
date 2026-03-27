@@ -7,20 +7,19 @@ type AdminAIInsightsProps = {
   failed: boolean;
 };
 
-const STAT_ITEMS: {
-  key: keyof AdminInsightCounts;
-  label: string;
-}[] = [
-  { key: "knowledgeArticles", label: "Articles" },
-  { key: "templates", label: "Templates" },
-  { key: "experiences", label: "Experiences" },
-  { key: "announcements", label: "News" },
-  { key: "companies", label: "Companies" },
-  { key: "resourceSubmissionsPending", label: "Pending" },
-];
-
 export function AdminAIInsightsCard({ counts, summary, failed }: AdminAIInsightsProps) {
   const showFallback = failed || !counts || !summary;
+  const totalKnowledge =
+    (counts?.knowledgeArticles ?? 0) + (counts?.templates ?? 0);
+  const studentContent = counts?.experiences ?? 0;
+  const operationsSignal = (counts?.announcements ?? 0) + (counts?.companies ?? 0);
+  const reviewQueue = counts?.resourceSubmissionsPending ?? 0;
+  const queueStatus =
+    reviewQueue === 0
+      ? "Clear"
+      : reviewQueue <= 3
+        ? "Stable"
+        : "Attention needed";
 
   return (
     <section
@@ -30,16 +29,16 @@ export function AdminAIInsightsCard({ counts, summary, failed }: AdminAIInsights
       <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-portal-green">
-            I-KNOW
+            I KNOW
           </p>
           <h2
             id="admin-ai-insights-heading"
             className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"
           >
-            AI Insights (I-KNOW)
+            AI Insights
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Intelligent snapshot of your knowledge base — refreshed from live data.
+            Management overview generated from live platform records.
           </p>
         </div>
         <Link
@@ -56,22 +55,59 @@ export function AdminAIInsightsCard({ counts, summary, failed }: AdminAIInsights
         </p>
       ) : (
         <>
-          <p className="mt-5 text-sm leading-relaxed text-slate-700">{summary}</p>
-          <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {STAT_ITEMS.map(({ key, label }) => (
-              <div
-                key={key}
-                className="rounded-xl border border-slate-200/90 bg-[#f8fafc] px-3 py-3 text-center"
-              >
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  {label}
-                </dt>
-                <dd className="mt-1 text-lg font-extrabold tabular-nums text-slate-900">
-                  {counts?.[key] ?? 0}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <p className="mt-5 text-sm leading-relaxed text-slate-700">
+            {summary}
+          </p>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <article className="rounded-xl border border-slate-200/90 bg-[#f8fafc] px-4 py-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                Knowledge assets
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
+                {totalKnowledge}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Articles and templates ready for students
+              </p>
+            </article>
+
+            <article className="rounded-xl border border-slate-200/90 bg-[#f8fafc] px-4 py-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                Student contributions
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
+                {studentContent}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Published experiences from internship reports
+              </p>
+            </article>
+
+            <article className="rounded-xl border border-slate-200/90 bg-[#f8fafc] px-4 py-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                Operational signal
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
+                {operationsSignal}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Combined announcements and company records
+              </p>
+            </article>
+
+            <article className="rounded-xl border border-slate-200/90 bg-[#f8fafc] px-4 py-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                Review queue
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
+                {reviewQueue}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Status: {queueStatus}
+              </p>
+            </article>
+          </div>
         </>
       )}
     </section>

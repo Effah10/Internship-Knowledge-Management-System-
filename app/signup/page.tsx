@@ -55,6 +55,22 @@ function IconLock({ className }: { className?: string }) {
   );
 }
 
+function passwordRuleState(password: string, confirmPassword: string) {
+  return {
+    minLength: password.length >= 8,
+    upper: /[A-Z]/.test(password),
+    lower: /[a-z]/.test(password),
+    number: /\d/.test(password),
+    special: /[^A-Za-z0-9]/.test(password),
+    match: password.length > 0 && password === confirmPassword,
+  };
+}
+
+function passwordRulesPassed(password: string, confirmPassword: string) {
+  const rules = passwordRuleState(password, confirmPassword);
+  return Object.values(rules).every(Boolean);
+}
+
 export default function SignupPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
@@ -116,8 +132,10 @@ export default function SignupPage() {
       return;
     }
 
-    if (password !== confirmPassword) {
-      setErrorMessage("Passwords do not match.");
+    if (!passwordRulesPassed(password, confirmPassword)) {
+      setErrorMessage(
+        "Password does not meet security requirements. Please review the password checklist.",
+      );
       setIsSubmitting(false);
       return;
     }
@@ -401,6 +419,59 @@ export default function SignupPage() {
                     {showConfirmPassword ? "Hide" : "Show"}
                   </button>
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  Password criteria
+                </p>
+                <ul className="mt-2 space-y-1.5 text-xs">
+                  {[
+                    {
+                      ok: passwordRuleState(password, confirmPassword).minLength,
+                      label: "At least 8 characters",
+                    },
+                    {
+                      ok: passwordRuleState(password, confirmPassword).upper,
+                      label: "At least one uppercase letter",
+                    },
+                    {
+                      ok: passwordRuleState(password, confirmPassword).lower,
+                      label: "At least one lowercase letter",
+                    },
+                    {
+                      ok: passwordRuleState(password, confirmPassword).number,
+                      label: "At least one number",
+                    },
+                    {
+                      ok: passwordRuleState(password, confirmPassword).special,
+                      label: "At least one special character",
+                    },
+                    {
+                      ok: passwordRuleState(password, confirmPassword).match,
+                      label: "Passwords must match",
+                    },
+                  ].map((rule) => (
+                    <li
+                      key={rule.label}
+                      className={`flex items-center gap-2 ${
+                        rule.ok ? "text-emerald-700" : "text-slate-600"
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex h-4 w-4 items-center justify-center rounded-full border text-[10px] font-bold ${
+                          rule.ok
+                            ? "border-emerald-300 bg-emerald-100 text-emerald-700"
+                            : "border-slate-300 bg-white text-slate-400"
+                        }`}
+                        aria-hidden
+                      >
+                        {rule.ok ? "✓" : "•"}
+                      </span>
+                      <span>{rule.label}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               <button

@@ -271,7 +271,7 @@ export function AdminTemplatesClient({
                 <tr>
                   <th className="px-4 py-3 sm:px-5">Title</th>
                   <th className="hidden px-4 py-3 lg:table-cell sm:px-5">File Type</th>
-                  <th className="hidden px-4 py-3 xl:table-cell sm:px-5">File URL</th>
+                  <th className="hidden px-4 py-3 xl:table-cell sm:px-5">File</th>
                   <th className="px-4 py-3 text-right sm:px-5">Actions</th>
                 </tr>
               </thead>
@@ -284,8 +284,19 @@ export function AdminTemplatesClient({
                     <td className="hidden px-4 py-3 text-slate-700 lg:table-cell sm:px-5">
                       {template.type}
                     </td>
-                    <td className="hidden max-w-[320px] truncate px-4 py-3 text-slate-700 xl:table-cell sm:px-5">
-                      {template.href}
+                    <td className="hidden px-4 py-3 text-slate-700 xl:table-cell sm:px-5">
+                      {template.href && template.href !== "#" ? (
+                        <a
+                          href={template.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-portal-green/40 hover:text-portal-green"
+                        >
+                          Open file
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-400">No file</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right sm:px-5">
                       <div className="flex flex-wrap justify-end gap-2">
