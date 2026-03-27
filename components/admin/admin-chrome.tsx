@@ -7,6 +7,7 @@ import { signOut } from "@/services/auth";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", short: "Home" },
+  { href: "/admin/insights", label: "AI analytics", short: "Insights" },
   { href: "/admin/articles", label: "Knowledge articles", short: "Articles" },
   { href: "/admin/companies", label: "Companies", short: "Companies" },
   { href: "/admin/templates", label: "Templates", short: "Templates" },
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
 
 const PAGE_TITLE: Record<string, string> = {
   "/admin": "Admin dashboard",
+  "/admin/insights": "AI analytics",
   "/admin/articles": "Knowledge articles",
   "/admin/companies": "Companies",
   "/admin/templates": "Templates",

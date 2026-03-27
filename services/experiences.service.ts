@@ -279,6 +279,42 @@ export async function updateExperience(
   }
 }
 
+export async function updateExperienceStatus(
+  id: string,
+  status: string,
+): Promise<{ error: Error | null }> {
+  const experienceId = id.trim();
+  if (!experienceId) return { error: new Error("Experience id is required.") };
+
+  const normalizedStatus = normalizeStatus(status);
+  if (!normalizedStatus) {
+    return {
+      error: new Error(
+        `Status must be one of: ${VALID_EXPERIENCE_STATUSES.join(", ")}.`,
+      ),
+    };
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase) {
+      throw new Error("Supabase is not configured. Experience updates are unavailable.");
+    }
+
+    const { error } = await supabase
+      .from("experiences")
+      .update({ status: normalizedStatus })
+      .eq("id", experienceId);
+
+    if (error) throw error;
+    return { error: null };
+  } catch (error) {
+    const normalizedError = normalizeExperienceError(error);
+    console.error("[experiences.service] Status update failed:", normalizedError);
+    return { error: normalizedError };
+  }
+}
+
 export async function deleteExperience(id: string): Promise<DeleteResult> {
   const experienceId = id.trim();
   if (!experienceId) return { success: false, error: new Error("Experience id is required.") };

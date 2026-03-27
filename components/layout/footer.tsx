@@ -93,7 +93,7 @@ export function Footer() {
 
       <div className="border-t border-white/15">
         <div className="page-shell flex flex-col gap-2 py-5 text-xs uppercase tracking-[0.18em] text-white/65 sm:flex-row sm:items-center sm:justify-between">
-          <p>UMaT Training Unit Prototype</p>
+          <p>UMaT Training Unit</p>
           <p>Institutional knowledge for internship support</p>
         </div>
       </div>

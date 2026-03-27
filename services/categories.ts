@@ -137,6 +137,15 @@ function validateWriteInput(input: CategoryWriteInput): string | null {
   return null;
 }
 
+function deriveCategoryId(name: string) {
+  const normalized = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return normalized || `category-${Date.now()}`;
+}
+
 export async function listCategoriesForAdmin(): Promise<CategoriesListResult> {
   try {
     const supabase = await createServerSupabaseClient();
@@ -183,6 +192,7 @@ export async function createCategory(
     }
 
     const payload = {
+      id: deriveCategoryId(input.name),
       name: input.name.trim(),
       description: input.description.trim(),
     };

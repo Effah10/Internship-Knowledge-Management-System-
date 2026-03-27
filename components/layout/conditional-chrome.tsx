@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { IKnowChatbot } from "@/components/chat/iknow-chatbot";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 
@@ -23,6 +24,7 @@ export function ConditionalChrome({ children }: ConditionalChromeProps) {
       <Navbar />
       <main className="relative flex-1 py-8 sm:py-10">{children}</main>
       <Footer />
+      <IKnowChatbot />
     </div>
   );
 }

@@ -80,6 +80,7 @@ export function Navbar() {
   const pathname = usePathname();
   const { isAuthenticated, loading: authLoading, logout, role } = useAuthSession();
   const hasUnreadAnnouncements = true;
+  const showPortalBrand = !authLoading && isAuthenticated;
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-portal-green text-white">
@@ -95,14 +96,25 @@ export function Navbar() {
               priority
             />
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium uppercase tracking-[0.24em] text-brand-gold">
-              Training Unit
-            </p>
-            <p className="truncate text-sm font-semibold text-white sm:text-base">
-              Internship Knowledge Management System
-            </p>
-          </div>
+          {showPortalBrand ? (
+            <div className="min-w-0">
+              <span className="inline-flex items-center rounded-full border border-brand-gold/40 bg-brand-gold/10 px-3 py-1 text-sm font-extrabold uppercase tracking-[0.24em] text-brand-gold">
+                IKMS
+              </span>
+              <p className="mt-1 truncate text-xs font-semibold uppercase tracking-[0.14em] text-white/80 sm:text-sm">
+                Student Knowledge Portal
+              </p>
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <p className="text-sm font-medium uppercase tracking-[0.24em] text-brand-gold">
+                Training Unit
+              </p>
+              <p className="truncate text-sm font-semibold text-white sm:text-base">
+                Internship Knowledge Management System
+              </p>
+            </div>
+          )}
         </Link>
 
         <nav className="hidden items-center gap-2 lg:flex">

@@ -1455,7 +1455,7 @@ export function AdminPageClient({
                     </>
                   : <>
                       You are about to remove this{" "}
-                      {formConfigs[modalState.entity].singular} from this
+                      item from this
                       dashboard preview only. Changes are not saved to the
                       database for this content type yet.
                     </>

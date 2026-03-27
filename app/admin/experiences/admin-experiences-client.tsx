@@ -7,6 +7,7 @@ import type { Experience } from "@/lib/types/entities";
 import {
   createExperienceAction,
   deleteExperienceAction,
+  updateExperienceStatusAction,
   updateExperienceAction,
 } from "./actions";
 
@@ -56,6 +57,11 @@ function experienceToForm(experience: Experience): FormState {
     advice: experience.advice,
     status,
   };
+}
+
+function rowStatusValue(status: string | undefined): FormState["status"] {
+  const v = (status ?? "").toLowerCase();
+  return v === "draft" || v === "published" || v === "archived" ? v : "draft";
 }
 
 export function AdminExperiencesClient({
@@ -192,6 +198,28 @@ export function AdminExperiencesClient({
     });
   }, [closeModal, modal, router]);
 
+  const updateStatus = useCallback(
+    (experienceId: string, nextStatus: FormState["status"]) => {
+      startTransition(async () => {
+        const result = await updateExperienceStatusAction(experienceId, nextStatus);
+        if (!result.ok) {
+          setBanner({ type: "error", message: result.message ?? "Could not update status." });
+          return;
+        }
+        if (result.experiences) {
+          setExperiences(result.experiences);
+        }
+        setBanner(
+          result.warning
+            ? { type: "warning", message: result.warning }
+            : { type: "success", message: `Status updated to ${nextStatus}.` },
+        );
+        router.refresh();
+      });
+    },
+    [router],
+  );
+
   return (
     <div className="space-y-6">
       {banner ? (
@@ -257,7 +285,7 @@ export function AdminExperiencesClient({
                   <th className="px-4 py-3 sm:px-5">Student</th>
                   <th className="px-4 py-3 sm:px-5">Company</th>
                   <th className="px-4 py-3 sm:px-5">Role</th>
-                  <th className="hidden px-4 py-3 lg:table-cell sm:px-5">Status</th>
+                  <th className="px-4 py-3 sm:px-5">Status</th>
                   <th className="px-4 py-3 text-right sm:px-5">Actions</th>
                 </tr>
               </thead>
@@ -269,8 +297,28 @@ export function AdminExperiencesClient({
                     </td>
                     <td className="px-4 py-3 text-slate-700 sm:px-5">{experience.company}</td>
                     <td className="px-4 py-3 text-slate-700 sm:px-5">{experience.role}</td>
-                    <td className="hidden px-4 py-3 text-slate-700 lg:table-cell sm:px-5">
-                      {experience.status ?? "Unknown"}
+                    <td className="px-4 py-3 text-slate-700 sm:px-5">
+                      <label className="sr-only" htmlFor={`status-${experience.id}`}>
+                        Change status for {experience.studentName}
+                      </label>
+                      <select
+                        id={`status-${experience.id}`}
+                        value={rowStatusValue(experience.status)}
+                        disabled={isPending}
+                        onChange={(e) =>
+                          updateStatus(
+                            experience.id,
+                            e.target.value as FormState["status"],
+                          )
+                        }
+                        className="w-[132px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-700 outline-none ring-portal-green/20 transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {statusOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                     <td className="px-4 py-3 text-right sm:px-5">
                       <div className="flex flex-wrap justify-end gap-2">

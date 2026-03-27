@@ -53,7 +53,7 @@ export async function createTemplateAction(input: TemplateWriteInput) {
 export async function uploadTemplateFileAction(formData: FormData) {
   const maybeFile = formData.get("file");
   const hasFileLikeShape =
-    Boolean(maybeFile) &&
+    maybeFile !== null &&
     typeof maybeFile === "object" &&
     "name" in maybeFile &&
     "arrayBuffer" in maybeFile;
