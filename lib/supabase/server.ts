@@ -11,6 +11,15 @@ function getSupabaseServerEnv() {
     return null;
   }
 
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
   return { url, anonKey };
 }
 
@@ -46,11 +55,15 @@ export async function createServerSupabaseClient(): Promise<SupabaseClient<Datab
     // Static generation paths such as generateStaticParams() may not have a
     // request cookie scope. Fall back to a plain server client for read-only
     // access so content pages can still prerender.
-    return createClient<Database>(env.url, env.anonKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+    try {
+      return createClient<Database>(env.url, env.anonKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      });
+    } catch {
+      return null;
+    }
   }
 }
