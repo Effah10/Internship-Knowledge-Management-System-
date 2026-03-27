@@ -7,6 +7,8 @@ import {
 } from "@/services/admin-insights.service";
 import { getAllCategories } from "@/services/categories";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminPage() {
   const {
     initialArticles,
