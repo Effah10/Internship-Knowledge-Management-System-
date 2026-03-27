@@ -32,17 +32,37 @@ export async function getKnowledgeArticleBySlug(slug: string) {
 }
 
 export async function getCompanies() {
-  return getAllCompanies();
+  try {
+    return await getAllCompanies();
+  } catch (error) {
+    console.error("[content] getCompanies:", error);
+    return [];
+  }
 }
 
 export async function getTemplates() {
-  return getAllTemplates();
+  try {
+    return await getAllTemplates();
+  } catch (error) {
+    console.error("[content] getTemplates:", error);
+    return [];
+  }
 }
 
 export async function getAnnouncements() {
-  return getAllAnnouncements();
+  try {
+    return await getAllAnnouncements();
+  } catch (error) {
+    console.error("[content] getAnnouncements:", error);
+    return [];
+  }
 }
 
 export async function getExperiences() {
-  return getAllExperiences();
+  try {
+    return await getAllExperiences();
+  } catch (error) {
+    console.error("[content] getExperiences:", error);
+    return [];
+  }
 }
